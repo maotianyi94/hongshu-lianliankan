@@ -130,6 +130,15 @@ export function App() {
     }
   }, []);
 
+  // 单调版本号保护：丢弃晚到的旧 /sync 或旧快照响应，防止高速连点时盘面被回滚
+  const applyTableSnapshot = useCallback((incoming: TableDetailState) => {
+    setActiveTable((prev) => {
+      if (!prev || prev.id !== incoming.id) return incoming;
+      if (incoming.version < prev.version) return prev;
+      return incoming;
+    });
+  }, []);
+
   const refreshLeaderboard = useCallback(async () => {
     try {
       const res = await apiGet<{ ok: boolean; leaderboard: LeaderboardEntry[] }>('leaderboard');
@@ -254,7 +263,7 @@ export function App() {
             }
             if (pkt.type === 'table_snapshot' && pkt.table) {
               if (activeTableIdRef.current === pkt.table.id) {
-                setActiveTable(pkt.table);
+                applyTableSnapshot(pkt.table);
                 updateClockOffset(pkt.table.serverTime);
               }
             }
@@ -324,7 +333,7 @@ export function App() {
         setMe(res.me);
         setLobby(res.lobby);
         if (tId != null && res.table && activeTableIdRef.current === res.table.id) {
-          setActiveTable(res.table);
+          applyTableSnapshot(res.table);
         }
       } catch {
         // ignore
@@ -489,15 +498,19 @@ export function App() {
     }
   };
 
-  const handleMatchPair = async (r1: number, c1: number, r2: number, c2: number) => {
-    if (!activeTable) return;
-    const res = await apiPost<{ ok: boolean; table: TableDetailState }>(
-      `tables/${activeTable.id}/match`,
-      { r1, c1, r2, c2 }
-    );
-    setActiveTable(res.table);
-    updateClockOffset(res.table.serverTime);
-  };
+  const handleMatchPair = useCallback(
+    async (r1: number, c1: number, r2: number, c2: number) => {
+      const tId = activeTableIdRef.current;
+      if (tId == null) return;
+      const res = await apiPost<{ ok: boolean; table: TableDetailState }>(
+        `tables/${tId}/match`,
+        { r1, c1, r2, c2 }
+      );
+      applyTableSnapshot(res.table);
+      updateClockOffset(res.table.serverTime);
+    },
+    [applyTableSnapshot, updateClockOffset]
+  );
 
   const handleUseBomb = async () => {
     if (!activeTable) return;

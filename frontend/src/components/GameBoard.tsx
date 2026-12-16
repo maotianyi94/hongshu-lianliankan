@@ -23,11 +23,9 @@ interface StageMetrics {
   padBottom: number;
   gridW: number;
   gridH: number;
-  gapX: number;
-  gapY: number;
 }
 
-export const GameBoard: React.FC<GameBoardProps> = ({
+const GameBoardInner: React.FC<GameBoardProps> = ({
   grid,
   rows,
   cols,
@@ -48,7 +46,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
 
-  // 监听视口宽度变化：手机竖屏 (<680px) 自动转置为 8列 × 12行 大方块触控布局
   useEffect(() => {
     const checkViewport = () => {
       setIsPortrait(window.innerWidth < 680);
@@ -70,10 +67,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     const gRect = gridEl.getBoundingClientRect();
     if (sRect.width <= 0 || gRect.width <= 0) return;
 
-    const computed = window.getComputedStyle(gridEl);
-    const gapX = parseFloat(computed.columnGap || computed.gap || '4') || 4;
-    const gapY = parseFloat(computed.rowGap || computed.gap || '4') || 4;
-
     setMetrics({
       stageW: sRect.width,
       stageH: sRect.height,
@@ -83,8 +76,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       padBottom: sRect.bottom - gRect.bottom,
       gridW: gRect.width,
       gridH: gRect.height,
-      gapX,
-      gapY,
     });
   }, []);
 
@@ -103,26 +94,23 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
     if (lastEffect.type === 'shuffle' || lastEffect.type === 'auto_shuffle') {
       setShuffling(true);
-      const t = window.setTimeout(() => setShuffling(false), 450);
+      const t = window.setTimeout(() => setShuffling(false), 420);
       return () => window.clearTimeout(t);
     }
 
     setEffectOverlay(lastEffect);
     const timer = window.setTimeout(() => {
       setEffectOverlay((prev) => (prev && prev.seq === lastEffect.seq ? null : prev));
-    }, 360);
+    }, 340);
     return () => window.clearTimeout(timer);
   }, [lastEffect?.seq]);
 
-  // 视觉行列数：横屏 8行×12列；手机竖屏转置为 12行×8列（等距同构，两折连线完全等价）
   const vRows = isPortrait ? cols : rows;
   const vCols = isPortrait ? rows : cols;
 
-  // 视觉坐标 (vr: 1..vRows, vc: 1..vCols) -> 逻辑坐标 (r: 1..rows, c: 1..cols)
   const toLogical = (vr: number, vc: number): [number, number] =>
     isPortrait ? [vc, vr] : [vr, vc];
 
-  // 逻辑坐标 (r: 0..rows+1, c: 0..cols+1) -> 视觉坐标 (vr: 0..vRows+1, vc: 0..vCols+1)
   const toVisual = (r: number, c: number): [number, number] =>
     isPortrait ? [c, r] : [r, c];
 
@@ -131,15 +119,15 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   const bombCells =
     effectOverlay && effectOverlay.type === 'bomb' && effectOverlay.tiles ? effectOverlay.tiles : [];
 
-  // 计算任意逻辑坐标点在真实像素画布上的精确中心点（含外圈 0 / max+1 绕行走廊）
+  // grid gap 设为 0（间距由槽位内边距承载，消灭缝隙死区），故每格槽位宽高严格等于 gridW/vCols 与 gridH/vRows
   const getPixelPoint = (r: number, c: number): [number, number] => {
     const [vr, vc] = toVisual(r, c);
     if (!metrics) {
       return [vc * 40 + 20, vr * 40 + 20];
     }
-    const { stageW, stageH, padLeft, padTop, padRight, padBottom, gridW, gridH, gapX, gapY } = metrics;
-    const cellW = (gridW - (vCols - 1) * gapX) / vCols;
-    const cellH = (gridH - (vRows - 1) * gapY) / vRows;
+    const { stageW, stageH, padLeft, padTop, padRight, padBottom, gridW, gridH } = metrics;
+    const slotW = gridW / vCols;
+    const slotH = gridH / vRows;
 
     let x: number;
     if (vc <= 0) {
@@ -147,7 +135,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     } else if (vc >= vCols + 1) {
       x = stageW - Math.max(5, padRight * 0.5);
     } else {
-      x = padLeft + (vc - 1) * (cellW + gapX) + cellW * 0.5;
+      x = padLeft + (vc - 0.5) * slotW;
     }
 
     let y: number;
@@ -156,7 +144,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     } else if (vr >= vRows + 1) {
       y = stageH - Math.max(5, padBottom * 0.5);
     } else {
-      y = padTop + (vr - 1) * (cellH + gapY) + cellH * 0.5;
+      y = padTop + (vr - 0.5) * slotH;
     }
 
     return [x, y];
@@ -192,8 +180,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
             if (tileType === 0) {
               return (
-                <div key={`${r}-${c}`} className="llk-cell-empty">
-                  {isBombed && <div className="llk-bomb-burst" />}
+                <div key={`${r}-${c}`} className="llk-slot-empty">
+                  <div className="llk-cell-empty">
+                    {isBombed && <div className="llk-bomb-burst" />}
+                  </div>
                 </div>
               );
             }
@@ -204,32 +194,47 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 key={`${r}-${c}`}
                 type="button"
                 disabled={!interactive}
-                onClick={() => interactive && onTileClick(r, c)}
+                onPointerDown={(e) => {
+                  if (!interactive) return;
+                  if (e.pointerType === 'mouse' && e.button !== 0) return;
+                  e.preventDefault();
+                  onTileClick(r, c);
+                }}
+                onKeyDown={(e) => {
+                  if (!interactive) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onTileClick(r, c);
+                  }
+                }}
                 aria-label={`${theme.label} (${r},${c})`}
                 className={[
-                  'llk-tile',
+                  'llk-tile-slot',
                   interactive ? 'is-interactive' : 'is-readonly',
                   isSelected ? 'is-selected' : '',
                   isMismatch ? 'is-mismatch' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                style={{
-                  background: theme.bg,
-                  borderColor: isSelected ? '#2563EB' : theme.border,
-                  boxShadow: isSelected
-                    ? '0 0 0 3px rgba(37, 99, 235, 0.38), 0 4px 0 #1D4ED8'
-                    : `0 3px 0 ${theme.shadow}, inset 0 1.5px 0 rgba(255,255,255,0.88)`,
-                }}
               >
-                <TileIcon type={tileType} />
+                <span
+                  className="llk-tile-face"
+                  style={{
+                    background: theme.bg,
+                    borderColor: isSelected ? '#2563EB' : theme.border,
+                    boxShadow: isSelected
+                      ? '0 0 0 3px rgba(37, 99, 235, 0.42), 0 4px 0 #1D4ED8'
+                      : `0 3px 0 ${theme.shadow}, inset 0 1.5px 0 rgba(255,255,255,0.88)`,
+                  }}
+                >
+                  <TileIcon type={tileType} />
+                </span>
               </button>
             );
           })
         )}
       </div>
 
-      {/* 闪电折线 SVG 叠层（完美支持横竖屏及外框窄走廊绕行连线） */}
       {displayPath && displayPath.length >= 2 && metrics && (
         <svg
           className="llk-path-overlay"
@@ -283,3 +288,5 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     </div>
   );
 };
+
+export const GameBoard = React.memo(GameBoardInner);

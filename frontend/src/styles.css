@@ -1799,7 +1799,7 @@ input {
   box-shadow: 0 6px 0 #1E40AF, 0 12px 24px rgba(15, 23, 42, 0.22);
 }
 
-.llk-board-stage.is-shuffling .llk-tile {
+.llk-board-stage.is-shuffling .llk-tile-face {
   animation: tile-flip 420ms ease;
 }
 
@@ -1819,11 +1819,19 @@ input {
   width: 100%;
   height: 100%;
   display: grid;
-  gap: 5px;
+  gap: 0;
+}
+
+.llk-slot-empty {
+  padding: 2.5px;
+  width: 100%;
+  height: 100%;
 }
 
 .llk-cell-empty {
   position: relative;
+  width: 100%;
+  height: 100%;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.04);
 }
@@ -1832,38 +1840,59 @@ input {
   background: transparent;
 }
 
-.llk-tile {
+/* 按钮槽位铺满 100% 网格单元，彻底消除相邻棋子之间的缝隙点击死区 */
+.llk-tile-slot {
   position: relative;
   width: 100%;
   height: 100%;
-  padding: 5px;
+  padding: 2.5px;
+  margin: 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.llk-tile-slot.is-interactive {
+  cursor: pointer;
+}
+
+.llk-tile-slot.is-readonly {
+  cursor: default;
+}
+
+.llk-tile-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
   border-radius: 12px;
   border: 2.5px solid;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 110ms ease, filter 110ms ease;
+  pointer-events: none;
+  transition: transform 90ms ease, filter 90ms ease;
 }
 
-.llk-tile.is-interactive {
-  cursor: pointer;
-}
-
-.llk-tile.is-readonly {
-  cursor: default;
-}
-
-.llk-tile.is-interactive:hover {
+.llk-tile-slot.is-interactive:hover .llk-tile-face {
   filter: brightness(1.05);
 }
 
-.llk-tile.is-selected {
-  transform: translateY(-3px) scale(1.05);
+.llk-tile-slot.is-selected {
   z-index: 2;
 }
 
-.llk-tile.is-mismatch {
-  animation: shake-tile 240ms ease;
+.llk-tile-slot.is-selected .llk-tile-face {
+  transform: scale(1.06);
+}
+
+.llk-tile-slot.is-mismatch .llk-tile-face {
+  animation: shake-tile 220ms ease;
 }
 
 @keyframes shake-tile {
@@ -3089,11 +3118,12 @@ input {
     font-size: 14px;
   }
 
-  .llk-board-grid {
-    gap: 3.5px;
+  .llk-slot-empty,
+  .llk-tile-slot {
+    padding: 1.75px;
   }
 
-  .llk-tile {
+  .llk-tile-face {
     padding: 2px;
     border-radius: 9px;
     border-width: 2px;

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -80,10 +80,24 @@ export const RoomView: React.FC<RoomViewProps> = ({
   const [mobileWaitTab, setMobileWaitTab] = useState<'chat' | 'maps'>('chat');
   const [mobileBattleTab, setMobileBattleTab] = useState<'chat' | 'rivals'>('chat');
 
-  const lastTickSecondRef = useRef<number | null>(null);
   const lastMatchUidRef = useRef<string | null>(null);
   const celebratedResultRef = useRef<string | null>(null);
   const lastChatIdRef = useRef<number | null>(null);
+
+  // 同步可变 Ref：保证毫秒级极速双指/连点在 React 下一次渲染提交前就能同步读取最新选格与清格状态
+  const selectedCellRef = useRef<[number, number] | null>(null);
+  const optimisticClearedRef = useRef<Set<string>>(new Set());
+  const serverGridRef = useRef<number[][] | null>(null);
+  const isActivelyPlayingRef = useRef<boolean>(false);
+  const comboRef = useRef<number>(0);
+  const matchQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const pathTimerRef = useRef<number | null>(null);
+  const mismatchTimerRef = useRef<number | null>(null);
+
+  const updateSelectedCell = useCallback((next: [number, number] | null) => {
+    selectedCellRef.current = next;
+    setSelectedCell(next);
+  }, []);
 
   const tableChats = table.chats || [];
 
@@ -118,11 +132,11 @@ export const RoomView: React.FC<RoomViewProps> = ({
     return nowTick - newest.ts <= 4800 ? newest : null;
   }, [tableChats, nowTick]);
 
-  // 100ms 平滑刷新 60 秒倒计时条
+  // 低频 1000ms 时钟仅用于聊天气泡过期与侧栏对手概览秒数，不触发高频棋盘重渲染
   useEffect(() => {
     const timer = window.setInterval(() => {
       setNowTick(Date.now() + serverClockOffset);
-    }, 100);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [serverClockOffset]);
 
@@ -136,33 +150,35 @@ export const RoomView: React.FC<RoomViewProps> = ({
     const curUid = table.game?.matchUid || null;
     if (curUid && curUid !== lastMatchUidRef.current) {
       lastMatchUidRef.current = curUid;
-      setSelectedCell(null);
+      updateSelectedCell(null);
       setLocalPath(null);
+      optimisticClearedRef.current = new Set();
       setOptimisticCleared(new Set());
-      lastTickSecondRef.current = null;
       sound.playGameStart();
     }
     if (!curUid) {
       lastMatchUidRef.current = null;
     }
-  }, [table.game?.matchUid]);
+  }, [table.game?.matchUid, updateSelectedCell]);
 
   // 收到服务端棋盘更新后清理已落地的乐观消除坐标
   useEffect(() => {
     if (!table.game) return;
     const myGp = table.game.players[me.userId];
     if (!myGp || !myGp.grid) return;
-    setOptimisticCleared((prev) => {
-      if (prev.size === 0) return prev;
-      const next = new Set<string>();
-      prev.forEach((key) => {
-        const [r, c] = key.split(',').map(Number);
-        if (myGp.grid && myGp.grid[r] && myGp.grid[r][c] !== 0) {
-          next.add(key);
-        }
-      });
-      return next.size === prev.size ? prev : next;
+    const curSet = optimisticClearedRef.current;
+    if (curSet.size === 0) return;
+    const next = new Set<string>();
+    curSet.forEach((key) => {
+      const [r, c] = key.split(',').map(Number);
+      if (myGp.grid && myGp.grid[r] && myGp.grid[r][c] !== 0) {
+        next.add(key);
+      }
     });
+    if (next.size !== curSet.size) {
+      optimisticClearedRef.current = next;
+      setOptimisticCleared(next);
+    }
   }, [table.version, table.game, me.userId]);
 
   // 结算音效（胜利 / 升级 / 失败）
@@ -241,99 +257,109 @@ export const RoomView: React.FC<RoomViewProps> = ({
     );
   }, [focusedPlayer, me.userId, optimisticCleared]);
 
-  // 计算聚焦玩家的 60s 剩余秒数
-  const remainingMs =
-    focusedPlayer && focusedPlayer.status === 'playing'
-      ? Math.max(0, focusedPlayer.deadlineAt - nowTick)
-      : 0;
-  const remainingSec = remainingMs / 1000;
-  const countdownPct = Math.min(100, Math.max(0, (remainingMs / 60000) * 100));
+  // 保持同步 Ref 与最新服务端盘面一致
+  serverGridRef.current = myGamePlayer?.grid || null;
+  isActivelyPlayingRef.current = isActivelyPlaying;
+  comboRef.current = myGamePlayer?.combo || 0;
 
-  // 自己最后 10 秒紧迫滴答提示音
-  useEffect(() => {
-    if (!isActivelyPlaying || !myGamePlayer) return;
-    const myRemSec = Math.ceil(Math.max(0, myGamePlayer.deadlineAt - nowTick) / 1000);
-    if (myRemSec >= 1 && myRemSec <= 10 && lastTickSecondRef.current !== myRemSec) {
-      lastTickSecondRef.current = myRemSec;
-      sound.playTickWarning();
-    }
-  }, [nowTick, isActivelyPlaying, myGamePlayer]);
+  const handleTileClick = useCallback(
+    (r: number, c: number) => {
+      const baseGrid = serverGridRef.current;
+      if (!isActivelyPlayingRef.current || !baseGrid) return;
 
-  const handleTileClick = async (r: number, c: number) => {
-    if (!isActivelyPlaying || !displayGrid) return;
-    const clickedType = displayGrid[r]?.[c];
-    if (!clickedType) return;
+      const cleared = optimisticClearedRef.current;
+      const getLiveTile = (rr: number, cc: number): number => {
+        if (cleared.has(`${rr},${cc}`)) return 0;
+        return baseGrid[rr]?.[cc] || 0;
+      };
 
-    if (!selectedCell) {
-      setSelectedCell([r, c]);
-      sound.playSelect();
-      return;
-    }
+      const clickedType = getLiveTile(r, c);
+      if (!clickedType) return;
 
-    const [sr, sc] = selectedCell;
-    if (sr === r && sc === c) {
-      setSelectedCell(null);
-      return;
-    }
+      const curSelected = selectedCellRef.current;
+      if (!curSelected) {
+        updateSelectedCell([r, c]);
+        sound.playSelect();
+        return;
+      }
 
-    const prevType = displayGrid[sr]?.[sc];
-    if (prevType !== clickedType) {
-      // 点击了不同花色：直接丝滑切换选中目标（与 QQ 连连看一致）
-      setSelectedCell([r, c]);
-      sound.playSelect();
-      return;
-    }
+      const [sr, sc] = curSelected;
+      if (sr === r && sc === c) {
+        updateSelectedCell(null);
+        return;
+      }
 
-    // 相同花色：校验两折连通路径
-    const path = findClientLinkPath(displayGrid, sr, sc, r, c);
-    if (!path) {
-      sound.playMismatch();
-      setMismatchPair([
-        [sr, sc],
-        [r, c],
-      ]);
-      setSelectedCell([r, c]);
-      window.setTimeout(() => setMismatchPair(null), 260);
-      return;
-    }
+      const prevType = getLiveTile(sr, sc);
+      if (!prevType || prevType !== clickedType) {
+        // 点击了不同花色：零延迟同步切换选中目标
+        updateSelectedCell([r, c]);
+        sound.playSelect();
+        return;
+      }
 
-    // 合法消除！立即乐观渲染闪电折线与清格，同时上报服务端权威重置 60s 倒计时
-    setSelectedCell(null);
-    setLocalPath(path);
-    const nextCombo = (myGamePlayer?.combo || 0) + 1;
-    sound.playMatch(nextCombo);
-    window.setTimeout(() => setLocalPath(null), 280);
+      // 构建即时盘面快照（包含尚未重渲染的刚消除格）进行两折连通校验
+      const liveGrid =
+        cleared.size === 0
+          ? baseGrid
+          : baseGrid.map((row, rr) =>
+              row.map((cell, cc) => (cleared.has(`${rr},${cc}`) ? 0 : cell))
+            );
 
-    setOptimisticCleared((prev) => {
-      const next = new Set(prev);
-      next.add(`${sr},${sc}`);
-      next.add(`${r},${c}`);
-      return next;
-    });
+      const path = findClientLinkPath(liveGrid, sr, sc, r, c);
+      if (!path) {
+        sound.playMismatch();
+        updateSelectedCell([r, c]);
+        setMismatchPair([
+          [sr, sc],
+          [r, c],
+        ]);
+        if (mismatchTimerRef.current) window.clearTimeout(mismatchTimerRef.current);
+        mismatchTimerRef.current = window.setTimeout(() => setMismatchPair(null), 240);
+        return;
+      }
 
-    try {
-      await onMatchPair(sr, sc, r, c);
-    } catch {
-      // 若服务端因临界超时拒绝，回滚乐观消除格
-      setOptimisticCleared((prev) => {
-        const next = new Set(prev);
-        next.delete(`${sr},${sc}`);
-        next.delete(`${r},${c}`);
-        return next;
+      // 合法消除！同步更新 Ref 状态机（支持 5ms 级极速连续点击下一对！）
+      updateSelectedCell(null);
+      const nextCleared = new Set(cleared);
+      nextCleared.add(`${sr},${sc}`);
+      nextCleared.add(`${r},${c}`);
+      optimisticClearedRef.current = nextCleared;
+      setOptimisticCleared(nextCleared);
+
+      setLocalPath(path);
+      comboRef.current += 1;
+      sound.playMatch(comboRef.current);
+      if (pathTimerRef.current) window.clearTimeout(pathTimerRef.current);
+      pathTimerRef.current = window.setTimeout(() => setLocalPath(null), 250);
+
+      // 按点击先后严格串行发送消除请求，避免高并发网络乱序
+      matchQueueRef.current = matchQueueRef.current.then(async () => {
+        try {
+          await onMatchPair(sr, sc, r, c);
+        } catch {
+          const rollback = new Set(optimisticClearedRef.current);
+          rollback.delete(`${sr},${sc}`);
+          rollback.delete(`${r},${c}`);
+          optimisticClearedRef.current = rollback;
+          setOptimisticCleared(rollback);
+        }
       });
-    }
-  };
+    },
+    [onMatchPair, updateSelectedCell]
+  );
 
   const handleBombClick = async () => {
     if (!isActivelyPlaying) return;
-    setSelectedCell(null);
+    updateSelectedCell(null);
     sound.playBomb();
     await onUseBomb();
   };
 
   const handleShuffleClick = async () => {
     if (!isActivelyPlaying) return;
-    setSelectedCell(null);
+    updateSelectedCell(null);
+    optimisticClearedRef.current = new Set();
+    setOptimisticCleared(new Set());
     sound.playShuffle();
     await onUseShuffle();
   };
@@ -695,40 +721,15 @@ export const RoomView: React.FC<RoomViewProps> = ({
               </div>
             )}
 
-            {/* 60秒生死消除倒计时条 */}
-            <div
-              className={[
-                'countdown-banner',
-                remainingSec <= 8 ? 'is-critical' : remainingSec <= 15 ? 'is-warning' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <div className="countdown-top-row">
-                <div className="countdown-label">
-                  <Clock size={17} />
-                  <span className="hide-xs">
-                    {focusedPlayer?.userId === me.userId ? '我的消除倒计时' : `${focusedPlayer?.name} 的消除倒计时`}
-                    （60s内未消除一对即失败，每次消除自动重置）
-                  </span>
-                  <span className="show-xs">
-                    {focusedPlayer?.userId === me.userId ? '消除限时' : `${focusedPlayer?.name}限时`}
-                    （消除即重置60s）
-                  </span>
-                </div>
-                <div className="countdown-digits">
-                  {focusedPlayer?.status === 'eliminated'
-                    ? '已超时淘汰'
-                    : `${remainingSec.toFixed(1)}s`}
-                </div>
-              </div>
-              <div className="countdown-bar-bg">
-                <div
-                  className="countdown-bar-fill"
-                  style={{ width: `${countdownPct}%` }}
-                />
-              </div>
-            </div>
+            {/* 60秒生死消除倒计时条（独立子组件高频刷新，不触发棋盘重绘） */}
+            <CountdownBanner
+              deadlineAt={focusedPlayer?.deadlineAt || 0}
+              status={focusedPlayer?.status || 'eliminated'}
+              isSelf={focusedPlayer?.userId === me.userId}
+              playerName={focusedPlayer?.name || ''}
+              playWarningSound={isActivelyPlaying && focusedPlayer?.userId === me.userId}
+              serverClockOffset={serverClockOffset}
+            />
 
             {/* 道具栏 & 连击状态栏 */}
             <div className="props-hud-bar">
@@ -1220,3 +1221,73 @@ const ResultModal: React.FC<{
     </div>
   );
 };
+
+const CountdownBanner: React.FC<{
+  deadlineAt: number;
+  status: 'playing' | 'won' | 'eliminated';
+  isSelf: boolean;
+  playerName: string;
+  playWarningSound: boolean;
+  serverClockOffset: number;
+}> = React.memo(
+  ({ deadlineAt, status, isSelf, playerName, playWarningSound, serverClockOffset }) => {
+    const [tickNow, setTickNow] = useState<number>(() => Date.now() + serverClockOffset);
+    const lastWarnSecRef = useRef<number | null>(null);
+
+    useEffect(() => {
+      setTickNow(Date.now() + serverClockOffset);
+      if (status !== 'playing') return;
+      const t = window.setInterval(() => {
+        setTickNow(Date.now() + serverClockOffset);
+      }, 100);
+      return () => window.clearInterval(t);
+    }, [deadlineAt, status, serverClockOffset]);
+
+    const remainingMs = status === 'playing' ? Math.max(0, deadlineAt - tickNow) : 0;
+    const remainingSec = remainingMs / 1000;
+    const countdownPct = Math.min(100, Math.max(0, (remainingMs / 60000) * 100));
+
+    useEffect(() => {
+      if (!playWarningSound || status !== 'playing') return;
+      const ceilSec = Math.ceil(remainingSec);
+      if (ceilSec >= 1 && ceilSec <= 10 && lastWarnSecRef.current !== ceilSec) {
+        lastWarnSecRef.current = ceilSec;
+        sound.playTickWarning();
+      }
+    }, [remainingSec, playWarningSound, status]);
+
+    return (
+      <div
+        className={[
+          'countdown-banner',
+          remainingSec <= 8 && status === 'playing'
+            ? 'is-critical'
+            : remainingSec <= 15 && status === 'playing'
+            ? 'is-warning'
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        <div className="countdown-top-row">
+          <div className="countdown-label">
+            <Clock size={17} />
+            <span className="hide-xs">
+              {isSelf ? '我的消除倒计时' : `${playerName} 的消除倒计时`}
+              （60s内未消除一对即失败，每次消除自动重置）
+            </span>
+            <span className="show-xs">
+              {isSelf ? '消除限时' : `${playerName}限时`}（消除即重置60s）
+            </span>
+          </div>
+          <div className="countdown-digits">
+            {status === 'eliminated' ? '已超时淘汰' : `${remainingSec.toFixed(1)}s`}
+          </div>
+        </div>
+        <div className="countdown-bar-bg">
+          <div className="countdown-bar-fill" style={{ width: `${countdownPct}%` }} />
+        </div>
+      </div>
+    );
+  }
+);
