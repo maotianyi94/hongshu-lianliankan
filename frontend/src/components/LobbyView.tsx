@@ -114,11 +114,15 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const [filter, setFilter] = useState<'all' | 'waiting' | 'playing'>('all');
   const [jumpInput, setJumpInput] = useState('');
   const [lobbyChatText, setLobbyChatText] = useState('');
-  const lobbyChatEndRef = React.useRef<HTMLDivElement | null>(null);
+  const [mobileTab, setMobileTab] = useState<'tables' | 'chat' | 'rank'>('tables');
+  const lobbyChatBoxRef = React.useRef<HTMLDivElement | null>(null);
   const lobbyChats = lobby.chats || [];
 
   React.useEffect(() => {
-    lobbyChatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = lobbyChatBoxRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [lobbyChats.length]);
 
   const submitLobbyChat = (e: React.FormEvent) => {
@@ -160,8 +164,36 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   return (
     <div className="hall-layout">
+      {/* 移动端专属顶部分栏切换器（桌面端自动隐藏，双栏并排展示） */}
+      <div className="mobile-section-tabs" role="tablist" aria-label="大厅视图切换">
+        <button
+          type="button"
+          onClick={() => setMobileTab('tables')}
+          className={`mobile-seg-btn ${mobileTab === 'tables' ? 'is-active' : ''}`}
+        >
+          <Swords size={15} />
+          <span>圆桌大厅 ({lobby.tables.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab('chat')}
+          className={`mobile-seg-btn ${mobileTab === 'chat' ? 'is-active' : ''}`}
+        >
+          <MessageCircle size={15} />
+          <span>实时喊话 ({lobbyChats.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab('rank')}
+          className={`mobile-seg-btn ${mobileTab === 'rank' ? 'is-active' : ''}`}
+        >
+          <Trophy size={15} />
+          <span>战绩榜单</span>
+        </button>
+      </div>
+
       {/* 左侧主大厅 6 人圆桌区 */}
-      <section className="hall-main">
+      <section className={`hall-main ${mobileTab !== 'tables' ? 'is-mobile-hidden' : ''}`}>
         <div className="hall-toolbar">
           <div className="hall-toolbar-left">
             <button
@@ -365,9 +397,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         </div>
       </section>
 
-      {/* 右侧个人成长档案与全服积分榜 */}
-      <aside className="hall-sidebar">
-        <div className="profile-card">
+      {/* 右侧个人成长档案、实时喊话与全服积分榜 */}
+      <aside className={`hall-sidebar ${mobileTab === 'tables' ? 'is-mobile-hidden' : ''}`}>
+        <div className={`profile-card ${mobileTab === 'chat' ? 'is-mobile-hidden' : ''}`}>
           <div className="profile-card-top">
             <div className="profile-avatar-lg" style={{ background: me.badgeColor }}>
               {me.name.slice(0, 1).toUpperCase()}
@@ -428,13 +460,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         </div>
 
         {/* 大厅公共实时对话面板 */}
-        <div className="lobby-chat-card">
+        <div className={`lobby-chat-card ${mobileTab === 'rank' ? 'is-mobile-hidden' : ''}`}>
           <div className="leaderboard-header">
             <MessageCircle size={18} className="chat-title-icon" />
             <h3>大厅实时喊话</h3>
           </div>
 
-          <div className="chat-messages-box lobby-chat-scroll">
+          <div ref={lobbyChatBoxRef} className="chat-messages-box lobby-chat-scroll">
             {lobbyChats.length === 0 ? (
               <p className="chat-empty-hint">点击下方快捷语或输入文字，招呼大家上桌开战吧！</p>
             ) : (
@@ -457,7 +489,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 );
               })
             )}
-            <div ref={lobbyChatEndRef} />
           </div>
 
           <div className="quick-phrases-box">
@@ -495,7 +526,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           </form>
         </div>
 
-        <div className="leaderboard-card">
+        <div className={`leaderboard-card ${mobileTab === 'chat' ? 'is-mobile-hidden' : ''}`}>
           <div className="leaderboard-header">
             <Trophy size={18} className="trophy-icon" />
             <h3>连连看积分风云榜</h3>

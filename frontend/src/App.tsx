@@ -119,7 +119,7 @@ export function App() {
       setToasts((prev) => [...prev.slice(-3), { id, msg, type }]);
       window.setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 4200);
+      }, 2600);
     },
     []
   );
@@ -599,8 +599,11 @@ export function App() {
           <div className="qq-logo-box">
             <Gamepad2 size={22} />
           </div>
-          <div>
-            <h1>红薯游戏大厅 · 欢乐连连看</h1>
+          <div className="qq-brand-text">
+            <h1>
+              <span className="hide-xs">红薯游戏大厅 · 欢乐连连看</span>
+              <span className="show-xs">红薯大厅</span>
+            </h1>
             <span className="qq-brand-sub">红薯游戏大厅经典联机对战版</span>
           </div>
         </div>
@@ -608,7 +611,8 @@ export function App() {
         <div className="qq-nav-right">
           <div className="nav-player-pill">
             <span className="nav-lvl-chip" style={{ background: me.badgeColor }}>
-              Lv.{me.level} {me.title}
+              Lv.{me.level}
+              <span className="hide-xs"> {me.title}</span>
             </span>
             <span className="nav-player-name">{me.name}</span>
             <button

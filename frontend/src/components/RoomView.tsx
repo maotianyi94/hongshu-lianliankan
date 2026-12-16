@@ -77,6 +77,8 @@ export const RoomView: React.FC<RoomViewProps> = ({
   const [nowTick, setNowTick] = useState<number>(() => Date.now() + serverClockOffset);
   const [dismissedResultUid, setDismissedResultUid] = useState<string | null>(null);
   const [mapFilter, setMapFilter] = useState<'all' | 'easy' | 'medium' | 'hard'>('all');
+  const [mobileWaitTab, setMobileWaitTab] = useState<'chat' | 'maps'>('chat');
+  const [mobileBattleTab, setMobileBattleTab] = useState<'chat' | 'rivals'>('chat');
 
   const lastTickSecondRef = useRef<number | null>(null);
   const lastMatchUidRef = useRef<string | null>(null);
@@ -123,6 +125,11 @@ export const RoomView: React.FC<RoomViewProps> = ({
     }, 100);
     return () => window.clearInterval(timer);
   }, [serverClockOffset]);
+
+  // 进入新牌桌或状态切换（等待 <-> 开局）时自动回到页面顶部，确保手机首屏完整展示座位或棋盘
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [table.id, table.status]);
 
   // 开局时清空选格状态并播放开局音效
   useEffect(() => {
@@ -342,8 +349,12 @@ export const RoomView: React.FC<RoomViewProps> = ({
   };
 
   const mySeat = table.mySeatIndex >= 0 ? table.seats[table.mySeatIndex] : null;
+  const isRecentResult =
+    table.lastResult !== null &&
+    Math.abs(nowTick - table.lastResult.finishedAt) < 15000;
   const showResultModal =
     table.status === 'waiting' &&
+    isRecentResult &&
     table.lastResult !== null &&
     dismissedResultUid !== table.lastResult.matchUid;
 
@@ -363,34 +374,38 @@ export const RoomView: React.FC<RoomViewProps> = ({
       )}
 
       {/* 房间顶栏 */}
-      <header className="room-topbar">
+      <header className={`room-topbar ${table.status === 'playing' ? 'is-playing-compact' : ''}`}>
         <div className="room-topbar-left">
-          <button type="button" onClick={onLeave} className="btn-arcade btn-secondary">
+          <button type="button" onClick={onLeave} className="btn-arcade btn-secondary btn-leave-room">
             <ArrowLeft size={16} />
-            <span>返回大厅</span>
+            <span className="hide-xs">返回大厅</span>
+            <span className="show-xs">大厅</span>
           </button>
           <div className="room-title-block">
             <h2>{table.name}</h2>
             <span className="room-map-pill">
               <MapPin size={13} />
-              {table.mapName} ({table.totalPairs}对)
+              {table.mapName}
+              <span className="hide-xs"> ({table.totalPairs}对)</span>
             </span>
             {table.myRole === 'player' ? (
               <span className="role-pill role-player">
-                参赛席 · {table.mySeatIndex + 1}号位
+                <span className="hide-xs">参赛席 · </span>
+                {table.mySeatIndex + 1}号位
               </span>
             ) : (
               <span className="role-pill role-spectator">
                 <Eye size={13} />
-                观战模式 ({table.spectators.length}人观战)
+                观战 ({table.spectators.length})
               </span>
             )}
           </div>
         </div>
 
-        <button type="button" onClick={copyShareUrl} className="btn-arcade btn-outline">
+        <button type="button" onClick={copyShareUrl} className="btn-arcade btn-outline btn-copy-table">
           <Copy size={15} />
-          <span>复制本桌链接 (?table={table.id})</span>
+          <span className="hide-xs">复制本桌链接 (?table={table.id})</span>
+          <span className="show-xs">邀请</span>
         </button>
       </header>
 
@@ -506,8 +521,28 @@ export const RoomView: React.FC<RoomViewProps> = ({
               )}
             </div>
 
+            {/* 移动端等待阶段切换器：房间对话 vs 16张地图选择 */}
+            <div className="mobile-section-tabs mobile-room-subtabs">
+              <button
+                type="button"
+                onClick={() => setMobileWaitTab('chat')}
+                className={`mobile-seg-btn ${mobileWaitTab === 'chat' ? 'is-active' : ''}`}
+              >
+                <MessageCircle size={15} />
+                <span>房间对话 ({tableChats.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileWaitTab('maps')}
+                className={`mobile-seg-btn ${mobileWaitTab === 'maps' ? 'is-active' : ''}`}
+              >
+                <MapPin size={15} />
+                <span>切换地图 · {table.mapName}</span>
+              </button>
+            </div>
+
             {/* 16 张内置地图可视化选择器（支持难度筛选与随机抽图） */}
-            <div className="map-picker-panel">
+            <div className={`map-picker-panel ${mobileWaitTab !== 'maps' ? 'is-mobile-hidden' : ''}`}>
               <div className="map-picker-header">
                 <div>
                   <h3>选择对战地图（共 {maps.length} 张特色地形）</h3>
@@ -611,7 +646,7 @@ export const RoomView: React.FC<RoomViewProps> = ({
           </div>
 
           {/* 右侧房间互动与观战席 */}
-          <aside className="room-side-col">
+          <aside className={`room-side-col ${mobileWaitTab !== 'chat' ? 'is-mobile-hidden' : ''}`}>
             <SpectatorAndChatBox
               meId={me.userId}
               table={table}
@@ -671,10 +706,14 @@ export const RoomView: React.FC<RoomViewProps> = ({
             >
               <div className="countdown-top-row">
                 <div className="countdown-label">
-                  <Clock size={18} />
-                  <span>
+                  <Clock size={17} />
+                  <span className="hide-xs">
                     {focusedPlayer?.userId === me.userId ? '我的消除倒计时' : `${focusedPlayer?.name} 的消除倒计时`}
                     （60s内未消除一对即失败，每次消除自动重置）
+                  </span>
+                  <span className="show-xs">
+                    {focusedPlayer?.userId === me.userId ? '消除限时' : `${focusedPlayer?.name}限时`}
+                    （消除即重置60s）
                   </span>
                 </div>
                 <div className="countdown-digits">
@@ -701,10 +740,10 @@ export const RoomView: React.FC<RoomViewProps> = ({
                   className="prop-btn prop-bomb"
                   title="自动炸毁一对相同方块并重置60秒倒计时（快捷键 1 或 B）"
                 >
-                  <Bomb size={19} />
+                  <Bomb size={18} />
                   <div className="prop-btn-text">
                     <strong>炸弹 ×{focusedPlayer?.bombs ?? 0}</strong>
-                    <span>炸除一对 [键1]</span>
+                    <span className="hide-xs">炸除一对 [键1]</span>
                   </div>
                 </button>
 
@@ -715,10 +754,10 @@ export const RoomView: React.FC<RoomViewProps> = ({
                   className="prop-btn prop-shuffle"
                   title="随机打乱剩余所有方块位置（快捷键 2 或 R）"
                 >
-                  <Shuffle size={19} />
+                  <Shuffle size={18} />
                   <div className="prop-btn-text">
                     <strong>乱序 ×{focusedPlayer?.shuffles ?? 0}</strong>
-                    <span>重排盘面 [键2]</span>
+                    <span className="hide-xs">重排盘面 [键2]</span>
                   </div>
                 </button>
               </div>
@@ -726,16 +765,43 @@ export const RoomView: React.FC<RoomViewProps> = ({
               <div className="props-right">
                 {focusedPlayer && focusedPlayer.combo >= 2 && (
                   <div className="combo-badge">
-                    <Flame size={16} />
-                    <span>COMBO ×{focusedPlayer.combo}</span>
+                    <Flame size={15} />
+                    <span>×{focusedPlayer.combo}</span>
                   </div>
                 )}
                 <div className="remaining-pill">
-                  剩余方块：<strong>{focusedPlayer?.remainingTiles ?? 0}</strong> /{' '}
-                  {table.game.totalTiles}
+                  <span className="hide-xs">剩余方块：</span>
+                  <span className="show-xs">剩 </span>
+                  <strong>{focusedPlayer?.remainingTiles ?? 0}</strong>/{table.game.totalTiles}
                 </div>
               </div>
             </div>
+
+            {/* 移动端同桌对手实时进度速览横条 */}
+            {allGamePlayers.length > 1 && (
+              <div className="mobile-rivals-ticker">
+                {allGamePlayers
+                  .slice()
+                  .sort((a, b) => a.remainingTiles - b.remainingTiles)
+                  .map((gp, idx) => (
+                    <button
+                      key={gp.userId}
+                      type="button"
+                      disabled={isActivelyPlaying}
+                      onClick={() => !isActivelyPlaying && setSpectateTargetId(gp.userId)}
+                      className={`ticker-pill ${gp.userId === me.userId ? 'is-me' : ''} ${
+                        gp.status === 'eliminated' ? 'is-out' : ''
+                      }`}
+                    >
+                      <span className="ticker-rank">#{idx + 1}</span>
+                      <span className="ticker-name">{gp.name}</span>
+                      <strong>
+                        {gp.status === 'eliminated' ? '淘汰' : `${gp.remainingTiles}块`}
+                      </strong>
+                    </button>
+                  ))}
+              </div>
+            )}
 
             {/* 死局智能提醒 */}
             {isActivelyPlaying && myGamePlayer?.deadlocked && (
@@ -768,11 +834,30 @@ export const RoomView: React.FC<RoomViewProps> = ({
                 onTileClick={handleTileClick}
               />
             )}
+            {/* 移动端对战下方分栏：快捷对话 vs 同桌缩略盘面 */}
+            <div className="mobile-section-tabs mobile-room-subtabs">
+              <button
+                type="button"
+                onClick={() => setMobileBattleTab('chat')}
+                className={`mobile-seg-btn ${mobileBattleTab === 'chat' ? 'is-active' : ''}`}
+              >
+                <MessageCircle size={15} />
+                <span>快捷喊话 & 对话 ({tableChats.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileBattleTab('rivals')}
+                className={`mobile-seg-btn ${mobileBattleTab === 'rivals' ? 'is-active' : ''}`}
+              >
+                <Crown size={15} />
+                <span>对手盘面 ({allGamePlayers.length}人)</span>
+              </button>
+            </div>
           </div>
 
           {/* 右侧同桌实时竞速缩略盘面 + 战况播报 */}
           <aside className="room-side-col">
-            <div className="rivals-panel">
+            <div className={`rivals-panel ${mobileBattleTab !== 'rivals' ? 'is-mobile-hidden' : ''}`}>
               <h3 className="side-panel-title">同桌实时战况 ({allGamePlayers.length}人)</h3>
               <div className="rivals-list">
                 {allGamePlayers
@@ -852,7 +937,9 @@ export const RoomView: React.FC<RoomViewProps> = ({
               </div>
             </div>
 
-            <SpectatorAndChatBox meId={me.userId} table={table} onSendChat={onSendChat} />
+            <div className={mobileBattleTab !== 'chat' ? 'is-mobile-hidden' : ''}>
+              <SpectatorAndChatBox meId={me.userId} table={table} onSendChat={onSendChat} />
+            </div>
           </aside>
         </div>
       )}
@@ -882,7 +969,7 @@ const SpectatorAndChatBox: React.FC<{
 }> = ({ meId, table, onSendChat }) => {
   const [text, setText] = useState('');
   const [activeTab, setActiveTab] = useState<'chat' | 'logs'>('chat');
-  const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const chatBoxRef = useRef<HTMLDivElement | null>(null);
   const chats = table.chats || [];
 
   useEffect(() => {
@@ -891,9 +978,10 @@ const SpectatorAndChatBox: React.FC<{
     }
   }, [chats.length]);
 
+  // 仅滚动聊天容器内部，绝不拉动外层页面导致手机棋盘滚出视口
   useEffect(() => {
-    if (activeTab === 'chat') {
-      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (activeTab === 'chat' && chatBoxRef.current) {
+      chatBoxRef.current.scrollTop = chatBoxRef.current.scrollHeight;
     }
   }, [chats.length, activeTab]);
 
@@ -945,7 +1033,7 @@ const SpectatorAndChatBox: React.FC<{
       </div>
 
       {activeTab === 'chat' ? (
-        <div className="chat-messages-box">
+        <div ref={chatBoxRef} className="chat-messages-box">
           {chats.length === 0 ? (
             <p className="chat-empty-hint">
               还没有人发言，点击下方快捷对话或输入文字互动吧！
@@ -971,7 +1059,6 @@ const SpectatorAndChatBox: React.FC<{
               );
             })
           )}
-          <div ref={chatEndRef} />
         </div>
       ) : (
         <div className="logs-scroll">
