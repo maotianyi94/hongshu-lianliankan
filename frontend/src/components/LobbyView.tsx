@@ -1,0 +1,533 @@
+import React, { useState } from 'react';
+import {
+  Check,
+  Crown,
+  Eye,
+  Flame,
+  Link2,
+  Play,
+  Send,
+  Sparkles,
+  Swords,
+  Trophy,
+  UserPlus,
+  Users,
+  MessageCircle,
+} from 'lucide-react';
+import {
+  DEFAULT_QUICK_PHRASES,
+  LeaderboardEntry,
+  LobbyState,
+  LobbyTableSummary,
+  SeatInfo,
+  UserProfile,
+} from '../types';
+import { buildTableShareUrl } from '../api';
+
+interface LobbyViewProps {
+  me: UserProfile;
+  lobby: LobbyState;
+  leaderboard: LeaderboardEntry[];
+  busy: boolean;
+  onSitSeat: (tableId: number, seatIndex: number | null) => void;
+  onSpectate: (tableId: number) => void;
+  onQuickJoin: () => void;
+  onSendLobbyChat: (text: string) => void;
+  onToast: (msg: string, type?: 'info' | 'warn' | 'success') => void;
+}
+
+const SEAT_LABELS = ['1号位', '2号位', '3号位', '4号位', '5号位', '6号位'];
+
+/**
+ * 环绕圆桌的单个圆形座椅节点（6个钟点方位：12点、2点、4点、6点、8点、10点）
+ */
+const RoundSeatSlot: React.FC<{
+  table: LobbyTableSummary;
+  seatIndex: number;
+  seat: SeatInfo | null;
+  meId: string;
+  onSit: () => void;
+}> = ({ table, seatIndex, seat, meId, onSit }) => {
+  if (seat) {
+    const isMe = seat.userId === meId;
+    return (
+      <button
+        type="button"
+        onClick={onSit}
+        className={`round-seat pos-${seatIndex} is-occupied ${isMe ? 'is-me' : ''} ${
+          seat.ready ? 'is-ready' : ''
+        }`}
+        title={`${SEAT_LABELS[seatIndex]}：${seat.name} (Lv.${seat.level} ${seat.title})${
+          table.status === 'playing' ? ' · 激战中' : seat.ready ? ' · 已准备' : ' · 等待准备'
+        }`}
+      >
+        <div className="round-seat-stool" style={{ background: seat.badgeColor }}>
+          <span className="round-seat-initial">{seat.name.slice(0, 1).toUpperCase()}</span>
+          {table.status === 'playing' ? (
+            <span className="round-seat-badge badge-playing" aria-label="对局中">
+              <Flame size={10} />
+            </span>
+          ) : seat.ready ? (
+            <span className="round-seat-badge badge-ready" aria-label="已准备">
+              <Check size={10} strokeWidth={3} />
+            </span>
+          ) : (
+            <span className="round-seat-badge badge-lvl">L{seat.level}</span>
+          )}
+        </div>
+        <span className="round-seat-label">{seat.name}</span>
+      </button>
+    );
+  }
+
+  const locked = table.status === 'playing';
+  return (
+    <button
+      type="button"
+      onClick={onSit}
+      className={`round-seat pos-${seatIndex} is-empty ${locked ? 'is-locked' : ''}`}
+      title={
+        locked
+          ? `${table.name}正在对局中，点击进入观战`
+          : `点击坐下 ${table.name} ${SEAT_LABELS[seatIndex]}`
+      }
+    >
+      <div className="round-seat-stool">
+        <UserPlus size={15} />
+      </div>
+      <span className="round-seat-label">{locked ? '对局中' : SEAT_LABELS[seatIndex]}</span>
+    </button>
+  );
+};
+
+export const LobbyView: React.FC<LobbyViewProps> = ({
+  me,
+  lobby,
+  leaderboard,
+  busy,
+  onSitSeat,
+  onSpectate,
+  onQuickJoin,
+  onSendLobbyChat,
+  onToast,
+}) => {
+  const [filter, setFilter] = useState<'all' | 'waiting' | 'playing'>('all');
+  const [jumpInput, setJumpInput] = useState('');
+  const [lobbyChatText, setLobbyChatText] = useState('');
+  const lobbyChatEndRef = React.useRef<HTMLDivElement | null>(null);
+  const lobbyChats = lobby.chats || [];
+
+  React.useEffect(() => {
+    lobbyChatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [lobbyChats.length]);
+
+  const submitLobbyChat = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = lobbyChatText.trim();
+    if (!clean) return;
+    onSendLobbyChat(clean);
+    setLobbyChatText('');
+  };
+
+  const filteredTables = lobby.tables.filter((t) => {
+    if (filter === 'waiting') return t.status === 'waiting';
+    if (filter === 'playing') return t.status === 'playing';
+    return true;
+  });
+
+  const handleJump = (e: React.FormEvent) => {
+    e.preventDefault();
+    const num = Number(jumpInput.trim());
+    if (!Number.isInteger(num) || num < 1 || num > lobby.tables.length) {
+      onToast(`请输入有效桌号 1 ~ ${lobby.tables.length}`, 'warn');
+      return;
+    }
+    onSitSeat(num, null);
+  };
+
+  const copyTableUrl = async (tableId: number) => {
+    const shareUrl = buildTableShareUrl(tableId);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      onToast(`已复制 ${String(tableId).padStart(2, '0')}号桌直达链接！`, 'success');
+    } catch {
+      onToast(`本桌链接：${shareUrl}`, 'info');
+    }
+  };
+
+  const winRate =
+    me.gamesPlayed > 0 ? `${Math.round((me.wins / me.gamesPlayed) * 100)}%` : '0%';
+
+  return (
+    <div className="hall-layout">
+      {/* 左侧主大厅 6 人圆桌区 */}
+      <section className="hall-main">
+        <div className="hall-toolbar">
+          <div className="hall-toolbar-left">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onQuickJoin}
+              className="btn-arcade btn-primary"
+            >
+              <Play size={17} />
+              <span>快速入座</span>
+            </button>
+
+            <div className="hall-filter-group" role="tablist" aria-label="牌桌筛选">
+              <button
+                type="button"
+                onClick={() => setFilter('all')}
+                className={`filter-pill ${filter === 'all' ? 'is-active' : ''}`}
+              >
+                全部 ({lobby.tables.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('waiting')}
+                className={`filter-pill ${filter === 'waiting' ? 'is-active' : ''}`}
+              >
+                等待中 ({lobby.tables.filter((t) => t.status === 'waiting').length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('playing')}
+                className={`filter-pill ${filter === 'playing' ? 'is-active' : ''}`}
+              >
+                激战中 ({lobby.tables.filter((t) => t.status === 'playing').length})
+              </button>
+            </div>
+          </div>
+
+          <form className="hall-jump-form" onSubmit={handleJump}>
+            <label htmlFor="jump-table-input" className="sr-only">
+              输入桌号直达
+            </label>
+            <input
+              id="jump-table-input"
+              type="number"
+              min={1}
+              max={lobby.tables.length}
+              placeholder="输入桌号 1-12"
+              value={jumpInput}
+              onChange={(e) => setJumpInput(e.target.value)}
+              className="hall-jump-input"
+            />
+            <button type="submit" disabled={busy} className="btn-arcade btn-secondary">
+              直达牌桌
+            </button>
+          </form>
+        </div>
+
+        {/* 12 张 6 人经典圆桌网格 */}
+        <div className="hall-tables-grid">
+          {filteredTables.map((table) => {
+            const isLockedOrFull = table.isFull || table.status === 'playing';
+            return (
+              <article
+                key={table.id}
+                className={`table-card ${table.status === 'playing' ? 'is-playing' : ''} ${
+                  table.isFull ? 'is-full' : ''
+                }`}
+              >
+                <header className="table-card-header">
+                  <div className="table-title-wrap">
+                    <span className="table-number-badge">{table.name}</span>
+                    <span className="table-map-chip">{table.mapName}</span>
+                  </div>
+                  <div className="table-status-wrap">
+                    {table.spectatorCount > 0 && (
+                      <span className="spectator-count-pill" title="当前观战人数">
+                        <Eye size={13} />
+                        {table.spectatorCount}
+                      </span>
+                    )}
+                    <span
+                      className={`status-pill ${
+                        table.status === 'playing'
+                          ? 'status-playing'
+                          : table.isFull
+                          ? 'status-full'
+                          : 'status-waiting'
+                      }`}
+                    >
+                      {table.status === 'playing'
+                        ? '激战中'
+                        : table.isFull
+                        ? `已满 ${table.maxSeats}/${table.maxSeats}`
+                        : `等待中 ${table.seatedCount}/${table.maxSeats}`}
+                    </span>
+                  </div>
+                </header>
+
+                {/* 经典 QQ 游戏大厅 6 座环绕圆桌 */}
+                <div className="qq-round-arena">
+                  {/* 装饰连线底座 SVG */}
+                  <svg
+                    className="qq-round-spokes"
+                    viewBox="0 0 320 264"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <ellipse
+                      cx="160"
+                      cy="132"
+                      rx="108"
+                      ry="90"
+                      fill="none"
+                      stroke="#BFDBFE"
+                      strokeWidth="1.8"
+                      strokeDasharray="5 5"
+                    />
+                    <line x1="160" y1="41" x2="160" y2="223" stroke="#DBEAFE" strokeWidth="2" />
+                    <line x1="53" y1="86" x2="267" y2="178" stroke="#DBEAFE" strokeWidth="2" />
+                    <line x1="267" y1="86" x2="53" y2="178" stroke="#DBEAFE" strokeWidth="2" />
+                  </svg>
+
+                  {/* 中央立体圆桌桌面 */}
+                  <div
+                    className={`qq-round-disc ${
+                      table.status === 'playing' ? 'is-playing' : ''
+                    }`}
+                  >
+                    <div className="qq-round-disc-inner">
+                      <Swords size={18} className="qq-table-icon" />
+                      <strong className="qq-disc-map">{table.mapName}</strong>
+                      <span className="qq-disc-meta">
+                        {table.status === 'playing'
+                          ? '激战对局中'
+                          : `${table.totalPairs}对 · ${table.seatedCount}/${table.maxSeats}人`}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 6 个环绕圆凳座位 */}
+                  {table.seats.map((seat, idx) => (
+                    <RoundSeatSlot
+                      key={idx}
+                      table={table}
+                      seatIndex={idx}
+                      seat={seat}
+                      meId={me.userId}
+                      onSit={() => onSitSeat(table.id, idx)}
+                    />
+                  ))}
+                </div>
+
+                <footer className="table-card-footer">
+                  {!isLockedOrFull ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onSitSeat(table.id, null)}
+                      className="table-btn table-btn-join"
+                    >
+                      <Users size={14} />
+                      <span>入座参战</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onSpectate(table.id)}
+                      className="table-btn table-btn-spectate-primary"
+                    >
+                      <Eye size={14} />
+                      <span>{table.isFull ? '满桌 · 去观战' : '对局中 · 观战'}</span>
+                    </button>
+                  )}
+
+                  {!isLockedOrFull && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onSpectate(table.id)}
+                      className="table-btn table-btn-ghost"
+                      title="以观战者身份进入该桌"
+                    >
+                      <Eye size={14} />
+                      <span>观战</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => copyTableUrl(table.id)}
+                    className="table-btn table-btn-ghost"
+                    title="复制该桌专属URL链接"
+                  >
+                    <Link2 size={14} />
+                  </button>
+                </footer>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 右侧个人成长档案与全服积分榜 */}
+      <aside className="hall-sidebar">
+        <div className="profile-card">
+          <div className="profile-card-top">
+            <div className="profile-avatar-lg" style={{ background: me.badgeColor }}>
+              {me.name.slice(0, 1).toUpperCase()}
+            </div>
+            <div className="profile-title-col">
+              <div className="profile-name-row">
+                <h2 className="profile-name">{me.name}</h2>
+                <span className="level-badge" style={{ background: me.badgeColor }}>
+                  Lv.{me.level} {me.title}
+                </span>
+              </div>
+              <p className="profile-points-line">
+                当前积分：<strong>{me.points}</strong>
+                {me.nextTitle
+                  ? ` · 距 Lv.${me.level + 1}【${me.nextTitle}】差 ${me.pointsToNext} 分`
+                  : ' · 已达最高神级'}
+              </p>
+            </div>
+          </div>
+
+          <div className="xp-bar-track" aria-label="等级升级进度">
+            <div className="xp-bar-fill" style={{ width: `${me.progressPct}%` }} />
+          </div>
+
+          <div className="profile-stats-grid">
+            <div className="stat-box">
+              <span className="stat-val">{me.wins}</span>
+              <span className="stat-lbl">获胜场次</span>
+            </div>
+            <div className="stat-box">
+              <span className="stat-val">{winRate}</span>
+              <span className="stat-lbl">总胜率</span>
+            </div>
+            <div className="stat-box">
+              <span className="stat-val">{me.bestCombo}</span>
+              <span className="stat-lbl">最高连击</span>
+            </div>
+            <div className="stat-box">
+              <span className="stat-val">
+                {me.fastestWinSec != null ? `${me.fastestWinSec}s` : '--'}
+              </span>
+              <span className="stat-lbl">最快清盘</span>
+            </div>
+          </div>
+
+          <div className="rules-mini-card">
+            <div className="rules-mini-title">
+              <Sparkles size={15} />
+              <span>大厅玩法速览</span>
+            </div>
+            <ul className="rules-mini-list">
+              <li>圆桌最多 <strong>6人同台</strong>，在座全部准备即开局（1~6人）</li>
+              <li>内置 <strong>{lobby.maps.length} 张特色地图</strong>，支持一键随机抽图</li>
+              <li>开局自动赠送 <strong>2个炸弹 + 1个乱序</strong> 道具</li>
+              <li><strong>60秒倒计时</strong>内必须消除一对，获胜赢积分升级</li>
+            </ul>
+          </div>
+        </div>
+
+        {/* 大厅公共实时对话面板 */}
+        <div className="lobby-chat-card">
+          <div className="leaderboard-header">
+            <MessageCircle size={18} className="chat-title-icon" />
+            <h3>大厅实时喊话</h3>
+          </div>
+
+          <div className="chat-messages-box lobby-chat-scroll">
+            {lobbyChats.length === 0 ? (
+              <p className="chat-empty-hint">点击下方快捷语或输入文字，招呼大家上桌开战吧！</p>
+            ) : (
+              lobbyChats.map((msg) => {
+                const isMe = msg.userId === me.userId;
+                return (
+                  <div key={msg.id} className={`chat-bubble-row ${isMe ? 'is-mine' : ''}`}>
+                    <div className="chat-bubble-meta">
+                      <span
+                        className="chat-mini-lvl"
+                        style={{ background: msg.badgeColor }}
+                      >
+                        Lv.{msg.level}
+                      </span>
+                      <strong className="chat-sender-name">{msg.name}</strong>
+                      {msg.tableId && <span className="chat-table-tag">{msg.tableId}号桌</span>}
+                    </div>
+                    <div className="chat-bubble-content">{msg.text}</div>
+                  </div>
+                );
+              })
+            )}
+            <div ref={lobbyChatEndRef} />
+          </div>
+
+          <div className="quick-phrases-box">
+            <span className="quick-phrases-label">快捷对话：</span>
+            <div className="quick-chat-chips">
+              {DEFAULT_QUICK_PHRASES.slice(0, 3).map((phrase) => (
+                <button
+                  key={phrase}
+                  type="button"
+                  onClick={() => onSendLobbyChat(phrase)}
+                  className="quick-chip is-highlight"
+                >
+                  {phrase}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <form className="chat-input-row" onSubmit={submitLobbyChat}>
+            <label htmlFor="lobby-chat-input" className="sr-only">
+              发送大厅对话
+            </label>
+            <input
+              id="lobby-chat-input"
+              type="text"
+              maxLength={80}
+              placeholder="输入对话，回车发送..."
+              value={lobbyChatText}
+              onChange={(e) => setLobbyChatText(e.target.value)}
+            />
+            <button type="submit" className="btn-arcade btn-chat-send" aria-label="发送大厅消息">
+              <Send size={14} />
+              <span>发送</span>
+            </button>
+          </form>
+        </div>
+
+        <div className="leaderboard-card">
+          <div className="leaderboard-header">
+            <Trophy size={18} className="trophy-icon" />
+            <h3>连连看积分风云榜</h3>
+          </div>
+          {leaderboard.length === 0 ? (
+            <p className="leaderboard-empty">虚位以待，快去赢下第一局登上榜首！</p>
+          ) : (
+            <ul className="leaderboard-list">
+              {leaderboard.map((item) => (
+                <li
+                  key={item.userId}
+                  className={`leaderboard-row ${item.userId === me.userId ? 'is-me' : ''}`}
+                >
+                  <span className={`rank-num rank-${item.rank}`}>
+                    {item.rank <= 3 ? <Crown size={14} /> : item.rank}
+                  </span>
+                  <div className="lb-user-info">
+                    <span className="lb-name">{item.name}</span>
+                    <span className="lb-level" style={{ color: item.badgeColor }}>
+                      Lv.{item.level} {item.title}
+                    </span>
+                  </div>
+                  <div className="lb-score-col">
+                    <strong>{item.points} 分</strong>
+                    <span>{item.wins} 胜</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+};

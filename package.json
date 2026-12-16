@@ -1,0 +1,13 @@
+{
+  "name": "hongshu-lianliankan",
+  "version": "1.0.0",
+  "description": "红薯游戏大厅 · 欢乐连连看 Web 多人实时联机对战游戏（6人圆桌、16张地图、满桌观战、道具与60秒倒计时、积分晋升）",
+  "scripts": {
+    "build": "cd backend && npm install --omit=dev && cd ../frontend && npm install --include=dev && npm run build",
+    "start": "node backend/src/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
