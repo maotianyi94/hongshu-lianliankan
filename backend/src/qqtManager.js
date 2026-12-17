@@ -20,8 +20,8 @@ const BUBBLE_FUSE_MS = 2500; // 糖泡 2.5 秒引爆
 const FLAME_VISIBLE_MS = 480; // 水柱特效持续 480ms
 const FLAME_LETHAL_MS = 320; // 水柱判定伤害窗口 320ms
 const TRAPPED_DURATION_MS = 4500; // 困在糖泡中 4.5 秒（可被踩破或用针自救）
-const SPECTATOR_TTL_MS = 45 * 1000;
-const WAITING_SEAT_TTL_MS = 180 * 1000;
+const SPECTATOR_TTL_MS = 15 * 1000;
+const ROOM_HEARTBEAT_TTL_MS = 15 * 1000;
 
 const ROLE_COLORS = [
   '#F43F5E', // 1号 绯红糖泡师
@@ -230,6 +230,113 @@ class QqtRoomManager {
     }
   }
 
+  touchTablePresence(userId, tableId, tabId = null) {
+    if (!userId || tableId == null) return;
+    const uid = String(userId);
+    const table = this.tables.get(Number(tableId));
+    if (!table) return;
+    const now = Date.now();
+    const cleanTab = tabId ? String(tabId) : null;
+
+    for (const seat of table.seats) {
+      if (seat && !seat.isBot && seat.userId === uid) {
+        seat.lastRoomSeenAt = now;
+        if (cleanTab) seat.tabId = cleanTab;
+      }
+    }
+    if (table.spectators.has(uid)) {
+      const sp = table.spectators.get(uid);
+      sp.lastRoomSeenAt = now;
+      if (cleanTab) sp.tabId = cleanTab;
+    }
+  }
+
+  shouldEvictPresence(entry, now, options = {}) {
+    if (!entry || entry.isBot) return false;
+    const { onlyTabId = null, ifStaleMs = null, requireStaleMs = null } = options;
+    const lastSeen = entry.lastRoomSeenAt || entry.joinedAt || 0;
+    const age = now - lastSeen;
+
+    if (requireStaleMs != null && age < requireStaleMs) {
+      return false;
+    }
+    if (onlyTabId && entry.tabId && entry.tabId !== String(onlyTabId)) {
+      if (ifStaleMs != null && age >= ifStaleMs) {
+        return true;
+      }
+      return false;
+    }
+    return true;
+  }
+
+  tryAutoStartWaitingIfReady(table) {
+    if (table.status !== 'waiting') return false;
+    const seatedList = table.seats.filter(Boolean);
+    const humanList = seatedList.filter((s) => !s.isBot);
+    if (seatedList.length >= 2 && humanList.length >= 1 && seatedList.every((s) => s.ready)) {
+      this.startMatch(table);
+      return true;
+    }
+    return false;
+  }
+
+  async leaveAllForUser(userId, options = {}) {
+    if (!userId) return { ok: true, removed: false };
+    const uid = String(userId);
+    const now = Date.now();
+    let anyRemoved = false;
+
+    for (const table of this.tables.values()) {
+      let changed = false;
+      let gameTransitioned = false;
+
+      if (table.spectators.has(uid)) {
+        const sp = table.spectators.get(uid);
+        if (this.shouldEvictPresence(sp, now, options)) {
+          table.spectators.delete(uid);
+          changed = true;
+          anyRemoved = true;
+        }
+      }
+
+      for (let i = 0; i < SEATS_PER_TABLE; i += 1) {
+        const seat = table.seats[i];
+        if (seat && !seat.isBot && seat.userId === uid && this.shouldEvictPresence(seat, now, options)) {
+          table.seats[i] = null;
+          changed = true;
+          anyRemoved = true;
+
+          if (table.status === 'playing' && table.game) {
+            const gp = table.game.players[uid];
+            if (gp && gp.state !== 'dead') {
+              gp.state = 'dead';
+              gp.eliminatedAt = now;
+              gp.eliminatedReason = '中途退出房间';
+              this.addTableLog(table, `${seat.name} 退出了房间，视为淘汰`, 'warn');
+            }
+            const prevStatus = table.status;
+            await this.checkGameCompletion(table, now);
+            if (prevStatus !== table.status) {
+              gameTransitioned = true;
+            }
+          } else {
+            this.addTableLog(table, `${seat.name} 离开了房间`);
+            this.cleanupBotsIfNoHumans(table);
+            if (this.tryAutoStartWaitingIfReady(table)) {
+              gameTransitioned = true;
+            }
+          }
+        }
+      }
+
+      if (changed && !gameTransitioned) {
+        this.bumpTable(table, 'qqt_player_left');
+      }
+    }
+
+    return { ok: true, removed: anyRemoved };
+  }
+
   findUserLocation(userId) {
     const uid = String(userId);
     for (const table of this.tables.values()) {
@@ -276,15 +383,20 @@ class QqtRoomManager {
     }
   }
 
-  async sitAtTable(profile, tableId, requestedSeat = null) {
+  async sitAtTable(profile, tableId, requestedSeat = null, tabId = null) {
     const table = this.tables.get(Number(tableId));
     if (!table) throw new Error('指定的红薯堂牌桌不存在');
     this.touchUser(profile);
     await this.leaveCurrentTablesExcept(profile.userId, table.id);
 
     const uid = String(profile.userId);
+    const now = Date.now();
+    const cleanTab = tabId ? String(tabId) : null;
     const existingSeatIdx = table.seats.findIndex((s) => s && s.userId === uid);
     if (existingSeatIdx >= 0) {
+      table.seats[existingSeatIdx].lastRoomSeenAt = now;
+      if (cleanTab) table.seats[existingSeatIdx].tabId = cleanTab;
+
       if (
         table.status === 'waiting' &&
         requestedSeat != null &&
@@ -297,6 +409,8 @@ class QqtRoomManager {
         table.seats[existingSeatIdx] = null;
         old.seatIndex = requestedSeat;
         old.ready = false;
+        old.lastRoomSeenAt = now;
+        if (cleanTab) old.tabId = cleanTab;
         table.seats[requestedSeat] = old;
         this.addTableLog(table, `${profile.name} 换到了 ${requestedSeat + 1} 号座位`);
         this.bumpTable(table, 'qqt_seat_changed');
@@ -317,7 +431,9 @@ class QqtRoomManager {
         level: profile.level,
         title: profile.title,
         badgeColor: profile.badgeColor,
-        joinedAt: Date.now(),
+        joinedAt: now,
+        lastRoomSeenAt: now,
+        tabId: cleanTab,
       });
       this.bumpTable(table, 'qqt_spectator_joined');
       return {
@@ -349,7 +465,9 @@ class QqtRoomManager {
         level: profile.level,
         title: profile.title,
         badgeColor: profile.badgeColor,
-        joinedAt: Date.now(),
+        joinedAt: now,
+        lastRoomSeenAt: now,
+        tabId: cleanTab,
       });
       this.bumpTable(table, 'qqt_spectator_joined');
       return {
@@ -373,7 +491,9 @@ class QqtRoomManager {
       wins: profile.wins || 0,
       ready: false,
       isBot: false,
-      joinedAt: Date.now(),
+      joinedAt: now,
+      lastRoomSeenAt: now,
+      tabId: cleanTab,
     };
     this.addTableLog(table, `${profile.name} 坐下了 ${targetSeat + 1} 号座位`);
     this.bumpTable(table, 'qqt_player_sat');
@@ -387,13 +507,15 @@ class QqtRoomManager {
     };
   }
 
-  async spectateTable(profile, tableId) {
+  async spectateTable(profile, tableId, tabId = null) {
     const table = this.tables.get(Number(tableId));
     if (!table) throw new Error('指定的红薯堂牌桌不存在');
     this.touchUser(profile);
     await this.leaveCurrentTablesExcept(profile.userId, table.id);
 
     const uid = String(profile.userId);
+    const now = Date.now();
+    const cleanTab = tabId ? String(tabId) : null;
     const seatIdx = table.seats.findIndex((s) => s && s.userId === uid);
     if (seatIdx >= 0 && table.status === 'waiting') {
       table.seats[seatIdx] = null;
@@ -406,9 +528,13 @@ class QqtRoomManager {
         level: profile.level,
         title: profile.title,
         badgeColor: profile.badgeColor,
-        joinedAt: Date.now(),
+        joinedAt: now,
+        lastRoomSeenAt: now,
+        tabId: cleanTab,
       });
-      this.bumpTable(table, 'qqt_spectator_joined');
+      if (!this.tryAutoStartWaitingIfReady(table)) {
+        this.bumpTable(table, 'qqt_spectator_joined');
+      }
     }
     return {
       ok: true,
@@ -416,7 +542,7 @@ class QqtRoomManager {
     };
   }
 
-  async quickJoin(profile) {
+  async quickJoin(profile, tabId = null) {
     this.touchUser(profile);
     // 优先加入已有真人等待的牌桌，其次空桌
     let candidate = null;
@@ -434,13 +560,15 @@ class QqtRoomManager {
     if (!candidate) {
       candidate = this.tables.get(1);
     }
-    return this.sitAtTable(profile, candidate.id, null);
+    return this.sitAtTable(profile, candidate.id, null, tabId);
   }
 
-  async leaveTable(profile, tableId) {
+  async leaveTable(profile, tableId, tabId = null) {
+    const uid = String(profile.userId);
+    await this.leaveAllForUser(uid, tabId ? { onlyTabId: tabId, ifStaleMs: 4000 } : {});
+
     const table = this.tables.get(Number(tableId));
     if (!table) return { ok: true };
-    const uid = String(profile.userId);
 
     let changed = false;
     const seatIdx = table.seats.findIndex((s) => s && s.userId === uid);
@@ -461,6 +589,7 @@ class QqtRoomManager {
       } else {
         this.addTableLog(table, `${leavingSeat.name} 离开了座位`);
         this.cleanupBotsIfNoHumans(table);
+        this.tryAutoStartWaitingIfReady(table);
       }
     }
 
@@ -481,6 +610,7 @@ class QqtRoomManager {
     if (table.status !== 'waiting') throw new Error('对局已开始，无法添加AI陪练');
 
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     const isSeated = table.seats.some((s) => s && s.userId === uid);
     if (!isSeated) throw new Error('请先入座后再添加AI陪练');
 
@@ -534,6 +664,7 @@ class QqtRoomManager {
     if (table.status !== 'waiting') throw new Error('对局中无法移除AI');
 
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     const isSeated = table.seats.some((s) => s && s.userId === uid);
     if (!isSeated) throw new Error('仅在座玩家可管理AI席位');
 
@@ -554,6 +685,7 @@ class QqtRoomManager {
     if (!table) throw new Error('牌桌不存在');
     if (table.status !== 'waiting') throw new Error('对局中不可切换地图');
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     if (!table.seats.some((s) => s && s.userId === uid)) {
       throw new Error('仅在座玩家可切换地图');
     }
@@ -572,6 +704,7 @@ class QqtRoomManager {
     if (!table) throw new Error('牌桌不存在');
     if (table.status !== 'waiting') throw new Error('对局已经开始');
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     const seat = table.seats.find((s) => s && s.userId === uid);
     if (!seat) throw new Error('请先坐下再准备');
 
@@ -626,6 +759,7 @@ class QqtRoomManager {
     if (!clean) throw new Error('消息不能为空');
 
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     const seatIdx = table.seats.findIndex((s) => s && s.userId === uid);
     table.chatSeq += 1;
     const msg = {
@@ -880,6 +1014,7 @@ class QqtRoomManager {
       return { ok: false };
     }
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     const player = table.game.players[uid];
     if (!player || player.isBot || player.state === 'dead') {
       return { ok: false };
@@ -1290,11 +1425,11 @@ class QqtRoomManager {
   }
 
   async tick(now, dtSec) {
-    // 1. 清理长时间离线观众与等待席僵尸占位
+    // 1. 清理已退出房间或断线的观众与真人座位（基于房间级心跳，不受大厅轮询影响）
     for (const table of this.tables.values()) {
       for (const [uid, sp] of table.spectators.entries()) {
-        const pres = this.userPresence.get(uid);
-        if (!pres || now - pres.lastSeenAt > SPECTATOR_TTL_MS) {
+        const lastRoomSeen = sp.lastRoomSeenAt || sp.joinedAt || 0;
+        if (now - lastRoomSeen > SPECTATOR_TTL_MS) {
           table.spectators.delete(uid);
           this.bumpTable(table, 'qqt_spectator_timeout');
         }
@@ -1304,16 +1439,44 @@ class QqtRoomManager {
         for (let i = 0; i < SEATS_PER_TABLE; i += 1) {
           const seat = table.seats[i];
           if (seat && !seat.isBot) {
-            const pres = this.userPresence.get(seat.userId);
-            if (pres && now - pres.lastSeenAt > WAITING_SEAT_TTL_MS) {
+            const lastRoomSeen = seat.lastRoomSeenAt || seat.joinedAt || 0;
+            if (now - lastRoomSeen > ROOM_HEARTBEAT_TTL_MS) {
               table.seats[i] = null;
+              this.addTableLog(table, `${seat.name} 已离开房间，自动释放座位`);
               removedHuman = true;
             }
           }
         }
         if (removedHuman) {
           this.cleanupBotsIfNoHumans(table);
-          this.bumpTable(table, 'qqt_seat_timeout');
+          if (!this.tryAutoStartWaitingIfReady(table)) {
+            this.bumpTable(table, 'qqt_seat_timeout');
+          }
+        }
+      } else if (table.status === 'playing' && table.game && !table.game.settling) {
+        let removedPlayingHuman = false;
+        for (let i = 0; i < SEATS_PER_TABLE; i += 1) {
+          const seat = table.seats[i];
+          if (seat && !seat.isBot) {
+            const lastRoomSeen = seat.lastRoomSeenAt || seat.joinedAt || 0;
+            if (now - lastRoomSeen > ROOM_HEARTBEAT_TTL_MS) {
+              table.seats[i] = null;
+              removedPlayingHuman = true;
+              const gp = table.game.players[seat.userId];
+              if (gp && gp.state !== 'dead') {
+                gp.state = 'dead';
+                gp.eliminatedAt = now;
+                gp.eliminatedReason = '离线退出房间';
+              }
+              this.addTableLog(table, `${seat.name} 已离线，自动释放房间座位`, 'warn');
+            }
+          }
+        }
+        if (removedPlayingHuman) {
+          await this.checkGameCompletion(table, now);
+          if (table.status === 'playing') {
+            this.bumpTable(table, 'qqt_player_left');
+          }
         }
       }
     }
@@ -1451,7 +1614,7 @@ class QqtRoomManager {
     }
   }
 
-  async checkGameCompletion(table, now) {
+  async checkGameCompletion(table, now = Date.now()) {
     const game = table.game;
     if (!game || game.settling) return;
 
@@ -1557,7 +1720,7 @@ class QqtRoomManager {
       };
     });
 
-    // 重置牌桌为等待状态，清理单人自动临时生成的 AI，保留玩家主动添加的 AI
+    // 重置牌桌为等待状态，清理单人自动临时生成的 AI 与已离线的真人空占席位，保留玩家主动添加的 AI
     for (let i = 0; i < SEATS_PER_TABLE; i += 1) {
       const seat = table.seats[i];
       if (!seat) continue;
@@ -1565,6 +1728,8 @@ class QqtRoomManager {
         table.seats[i] = null;
       } else if (seat.isBot) {
         seat.ready = true;
+      } else if (now - (seat.lastRoomSeenAt || seat.joinedAt || 0) > ROOM_HEARTBEAT_TTL_MS) {
+        table.seats[i] = null;
       } else {
         seat.ready = false;
         const upd = dbUpdates.get(String(seat.userId));

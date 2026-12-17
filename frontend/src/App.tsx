@@ -16,6 +16,7 @@ import {
   buildWsUrl,
   getSavedNickname,
   saveNicknameLocally,
+  sendLeaveBeacon,
 } from './api';
 import {
   GameKind,
@@ -87,7 +88,7 @@ interface ToastItem {
   type: 'info' | 'warn' | 'success';
 }
 
-function updateUrlGameAndTable(game: GameKind, tableId: number | null) {
+function updateUrlGameAndTable(game: GameKind, tableId: number | null, pushHistory = false) {
   const url = new URL(window.location.href);
   if (game === 'qqt') {
     url.searchParams.set('game', 'qqt');
@@ -99,7 +100,54 @@ function updateUrlGameAndTable(game: GameKind, tableId: number | null) {
   } else {
     url.searchParams.delete('table');
   }
-  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  const nextHref = `${url.pathname}${url.search}${url.hash}`;
+  const stateObj = { scene: tableId != null ? 'room' : 'lobby', game, tableId };
+  if (pushHistory) {
+    window.history.pushState(stateObj, '', nextHref);
+  } else {
+    window.history.replaceState(stateObj, '', nextHref);
+  }
+}
+
+function stripUserFromLlkLobby(prev: LobbyState | null, userId?: string): LobbyState | null {
+  if (!prev || !userId) return prev;
+  return {
+    ...prev,
+    tables: prev.tables.map((t) => {
+      const hadMe = t.seats.some((s) => s && s.userId === userId);
+      if (!hadMe) return t;
+      const nextSeats = t.seats.map((s) => (s && s.userId === userId ? null : s));
+      const seatedCount = nextSeats.filter(Boolean).length;
+      return {
+        ...t,
+        seats: nextSeats,
+        seatedCount,
+        isFull: seatedCount >= t.maxSeats,
+      };
+    }),
+  };
+}
+
+function stripUserFromQqtLobby(prev: QqtLobbyState | null, userId?: string): QqtLobbyState | null {
+  if (!prev || !userId) return prev;
+  return {
+    ...prev,
+    tables: prev.tables.map((t) => {
+      const hadMe = t.seats.some((s) => s && s.userId === userId);
+      if (!hadMe) return t;
+      let nextSeats = t.seats.map((s) => (s && s.userId === userId ? null : s));
+      if (t.status === 'waiting' && !nextSeats.some((s) => s && !s.isBot)) {
+        nextSeats = nextSeats.map((s) => (s?.isBot ? null : s));
+      }
+      const seatedCount = nextSeats.filter(Boolean).length;
+      return {
+        ...t,
+        seats: nextSeats,
+        seatedCount,
+        isFull: seatedCount >= t.maxSeats,
+      };
+    }),
+  };
 }
 
 export function App() {
@@ -128,12 +176,15 @@ export function App() {
 
   const activeTableIdRef = useRef<number | null>(null);
   const activeQqtTableIdRef = useRef<number | null>(null);
+  const meRef = useRef<UserProfile | null>(null);
+  const leaveEpochRef = useRef(0);
   const wsRef = useRef<WebSocket | null>(null);
   const lastResultUidRef = useRef<string | null>(null);
   const pendingUrlTargetRef = useRef<{ game: GameKind; tableId: number } | null>(null);
 
   activeTableIdRef.current = activeTable ? activeTable.id : null;
   activeQqtTableIdRef.current = activeQqtTable ? activeQqtTable.id : null;
+  meRef.current = me;
 
   const pushToast = useCallback(
     (msg: string, type: 'info' | 'warn' | 'success' = 'info') => {
@@ -176,6 +227,89 @@ export function App() {
       // ignore
     }
   }, []);
+
+  const exitRoomImmediately = useCallback(
+    (targetGame: GameKind, opts?: { fromPopState?: boolean }) => {
+      leaveEpochRef.current += 1;
+      const epoch = leaveEpochRef.current;
+      activeTableIdRef.current = null;
+      activeQqtTableIdRef.current = null;
+      setActiveTable(null);
+      setActiveQqtTable(null);
+      setEntryNotice(null);
+
+      const myUid = meRef.current?.userId;
+      if (myUid) {
+        setLobby((prev) => stripUserFromLlkLobby(prev, myUid));
+        setQqtLobby((prev) => stripUserFromQqtLobby(prev, myUid));
+      }
+
+      if (!opts?.fromPopState) {
+        updateUrlGameAndTable(targetGame, null, false);
+      }
+
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.send(JSON.stringify({ type: 'leave_room' }));
+        } catch {
+          // ignore
+        }
+      }
+
+      apiPost<{ ok: boolean; lobby?: LobbyState; qqtLobby?: QqtLobbyState }>(
+        'leave-all',
+        {},
+        true
+      )
+        .then((res) => {
+          if (leaveEpochRef.current !== epoch) return;
+          if (res.lobby) {
+            setLobby(res.lobby);
+            updateClockOffset(res.lobby.serverTime);
+          }
+          if (res.qqtLobby) {
+            setQqtLobby(res.qqtLobby);
+            updateClockOffset(res.qqtLobby.serverTime);
+          }
+        })
+        .catch(() => {
+          sendLeaveBeacon();
+        });
+
+      refreshLeaderboard();
+    },
+    [refreshLeaderboard, updateClockOffset]
+  );
+
+  // 监听浏览器后退键 / 手机侧滑返回（popstate）与关闭页面 / 刷新卸载信标（pagehide / beforeunload）
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const tableParam = params.get('table');
+      if (!tableParam && (activeTableIdRef.current != null || activeQqtTableIdRef.current != null)) {
+        const game: GameKind =
+          activeQqtTableIdRef.current != null || params.get('game') === 'qqt' ? 'qqt' : 'llk';
+        setActiveGame(game);
+        exitRoomImmediately(game, { fromPopState: true });
+      }
+    };
+
+    const onPageUnload = () => {
+      if (activeTableIdRef.current != null || activeQqtTableIdRef.current != null) {
+        sendLeaveBeacon();
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('pagehide', onPageUnload);
+    window.addEventListener('beforeunload', onPageUnload);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('pagehide', onPageUnload);
+      window.removeEventListener('beforeunload', onPageUnload);
+    };
+  }, [exitRoomImmediately]);
 
   const enterUrlTable = useCallback(
     async (game: GameKind, targetId: number) => {
@@ -372,8 +506,20 @@ export function App() {
     }
 
     connect();
+    const pingTimer = window.setInterval(() => {
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.send(JSON.stringify({ type: 'ping' }));
+        } catch {
+          // ignore
+        }
+      }
+    }, 8000);
+
     return () => {
       disposed = true;
+      window.clearInterval(pingTimer);
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
       if (wsRef.current) wsRef.current.close();
     };
@@ -420,6 +566,7 @@ export function App() {
     const timer = window.setInterval(async () => {
       if (inFlight) return;
       inFlight = true;
+      const reqEpoch = leaveEpochRef.current;
       try {
         const qId = activeQqtTableIdRef.current;
         const lId = activeTableIdRef.current;
@@ -428,8 +575,9 @@ export function App() {
             ? `sync?game=qqt&tableId=${qId}`
             : lId != null
             ? `sync?game=llk&tableId=${lId}`
-            : 'sync';
+            : 'sync?scene=lobby';
         const res = await apiGet<SyncResponse>(query);
+        if (reqEpoch !== leaveEpochRef.current) return;
         updateClockOffset(res.serverTime);
         setMe(res.me);
         setLobby(res.lobby);
@@ -522,6 +670,8 @@ export function App() {
   const handleHallSitSeat = async (tableId: number, seatIndex: number | null) => {
     setBusy(true);
     try {
+      leaveEpochRef.current += 1;
+      const pushHist = activeTableIdRef.current == null && activeQqtTableIdRef.current == null;
       const body = seatIndex != null ? { seatIndex } : {};
       if (activeGame === 'qqt') {
         const res = await apiPost<SitResponse<QqtTableDetailState>>(
@@ -531,7 +681,7 @@ export function App() {
         setActiveTable(null);
         setActiveQqtTable(res.table);
         updateClockOffset(res.table.serverTime);
-        updateUrlGameAndTable('qqt', res.table.id);
+        updateUrlGameAndTable('qqt', res.table.id, pushHist);
         setEntryNotice(res.notice || null);
         if (res.notice) pushToast(res.notice, 'warn');
       } else {
@@ -539,7 +689,7 @@ export function App() {
         setActiveQqtTable(null);
         setActiveTable(res.table);
         updateClockOffset(res.table.serverTime);
-        updateUrlGameAndTable('llk', res.table.id);
+        updateUrlGameAndTable('llk', res.table.id, pushHist);
         setEntryNotice(res.notice || null);
         if (res.notice) pushToast(res.notice, 'warn');
       }
@@ -553,6 +703,8 @@ export function App() {
   const handleHallSpectate = async (tableId: number) => {
     setBusy(true);
     try {
+      leaveEpochRef.current += 1;
+      const pushHist = activeTableIdRef.current == null && activeQqtTableIdRef.current == null;
       if (activeGame === 'qqt') {
         const res = await apiPost<{ ok: boolean; table: QqtTableDetailState }>(
           `qqt/tables/${tableId}/spectate`,
@@ -561,7 +713,7 @@ export function App() {
         setActiveTable(null);
         setActiveQqtTable(res.table);
         updateClockOffset(res.table.serverTime);
-        updateUrlGameAndTable('qqt', res.table.id);
+        updateUrlGameAndTable('qqt', res.table.id, pushHist);
         setEntryNotice(null);
         pushToast(`已进入红薯堂 ${res.table.name} 观战席`, 'info');
       } else {
@@ -572,7 +724,7 @@ export function App() {
         setActiveQqtTable(null);
         setActiveTable(res.table);
         updateClockOffset(res.table.serverTime);
-        updateUrlGameAndTable('llk', res.table.id);
+        updateUrlGameAndTable('llk', res.table.id, pushHist);
         setEntryNotice(null);
         pushToast(`已进入连连看 ${res.table.name} 观战席`, 'info');
       }
@@ -586,12 +738,14 @@ export function App() {
   const handleHallQuickJoin = async () => {
     setBusy(true);
     try {
+      leaveEpochRef.current += 1;
+      const pushHist = activeTableIdRef.current == null && activeQqtTableIdRef.current == null;
       if (activeGame === 'qqt') {
         const res = await apiPost<SitResponse<QqtTableDetailState>>('qqt/tables/quick-join', {});
         setActiveTable(null);
         setActiveQqtTable(res.table);
         updateClockOffset(res.table.serverTime);
-        updateUrlGameAndTable('qqt', res.table.id);
+        updateUrlGameAndTable('qqt', res.table.id, pushHist);
         setEntryNotice(res.notice || null);
         if (res.notice) pushToast(res.notice, 'warn');
       } else {
@@ -599,7 +753,7 @@ export function App() {
         setActiveQqtTable(null);
         setActiveTable(res.table);
         updateClockOffset(res.table.serverTime);
-        updateUrlGameAndTable('llk', res.table.id);
+        updateUrlGameAndTable('llk', res.table.id, pushHist);
         setEntryNotice(res.notice || null);
         if (res.notice) pushToast(res.notice, 'warn');
       }
@@ -611,16 +765,9 @@ export function App() {
   };
 
   /* ==================== 连连看房间操作 ==================== */
-  const handleLeaveRoom = async () => {
-    if (!activeTable) return;
-    const leavingId = activeTable.id;
-    try {
-      await apiPost(`tables/${leavingId}/leave`, {});
-    } catch {}
-    setActiveTable(null);
-    setEntryNotice(null);
-    updateUrlGameAndTable('llk', null);
-    refreshLeaderboard();
+  const handleLeaveRoom = () => {
+    if (!activeTable && activeTableIdRef.current == null) return;
+    exitRoomImmediately('llk');
   };
 
   const handleToggleReady = async (explicitReady?: boolean) => {
@@ -710,16 +857,9 @@ export function App() {
   };
 
   /* ==================== 红薯堂房间操作 ==================== */
-  const handleLeaveQqtRoom = async () => {
-    if (!activeQqtTable) return;
-    const leavingId = activeQqtTable.id;
-    try {
-      await apiPost(`qqt/tables/${leavingId}/leave`, {});
-    } catch {}
-    setActiveQqtTable(null);
-    setEntryNotice(null);
-    updateUrlGameAndTable('qqt', null);
-    refreshLeaderboard();
+  const handleLeaveQqtRoom = () => {
+    if (!activeQqtTable && activeQqtTableIdRef.current == null) return;
+    exitRoomImmediately('qqt');
   };
 
   const handleQqtSitSeat = async (seatIdx: number | null) => {

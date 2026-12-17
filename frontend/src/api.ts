@@ -4,6 +4,27 @@
 const TOKEN_STORAGE_KEY = 'hongshu_llk_player_token';
 const NICKNAME_STORAGE_KEY = 'hongshu_llk_player_nickname';
 
+function createClientTabId(): string {
+  const bytes = new Uint8Array(8);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 8; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return (
+    'tab_' +
+    Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+const CLIENT_TAB_ID = createClientTabId();
+
+export function getClientTabId(): string {
+  return CLIENT_TAB_ID;
+}
+
 function randomToken(): string {
   const bytes = new Uint8Array(16);
   if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
@@ -59,6 +80,7 @@ function authHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'X-Player-Token': getPlayerToken(),
+    'X-Client-Tab': CLIENT_TAB_ID,
   };
   const savedName = getSavedNickname();
   if (savedName) {
@@ -80,7 +102,11 @@ export async function apiGet<T>(path: string): Promise<T> {
   return data as T;
 }
 
-export async function apiPost<T>(path: string, body: Record<string, unknown> = {}): Promise<T> {
+export async function apiPost<T>(
+  path: string,
+  body: Record<string, unknown> = {},
+  keepalive = false
+): Promise<T> {
   const res = await fetch(`./api/${path}`, {
     method: 'POST',
     headers: {
@@ -88,6 +114,7 @@ export async function apiPost<T>(path: string, body: Record<string, unknown> = {
       'Content-Type': 'application/json',
     },
     credentials: 'same-origin',
+    keepalive,
     body: JSON.stringify(body),
   });
   const data = await res.json();
@@ -97,6 +124,30 @@ export async function apiPost<T>(path: string, body: Record<string, unknown> = {
   return data as T;
 }
 
+export function sendLeaveBeacon(): void {
+  const token = getPlayerToken();
+  const url = `./api/leave-all?token=${encodeURIComponent(token)}&tabId=${encodeURIComponent(
+    CLIENT_TAB_ID
+  )}`;
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      navigator.sendBeacon(url, '');
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    fetch(url, {
+      method: 'POST',
+      headers: authHeaders(),
+      credentials: 'same-origin',
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // ignore
+  }
+}
+
 export function buildWsUrl(): string {
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const pathname = window.location.pathname.endsWith('/')
@@ -104,6 +155,7 @@ export function buildWsUrl(): string {
     : `${window.location.pathname}/`;
   const u = new URL(`${proto}//${window.location.host}${pathname}api/ws`);
   u.searchParams.set('token', getPlayerToken());
+  u.searchParams.set('tabId', CLIENT_TAB_ID);
   const savedName = getSavedNickname();
   if (savedName) u.searchParams.set('name', savedName);
   return u.toString();

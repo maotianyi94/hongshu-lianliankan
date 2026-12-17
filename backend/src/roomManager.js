@@ -17,8 +17,8 @@ const TABLE_COUNT = 12;
 const SEATS_PER_TABLE = 6;
 const COUNTDOWN_MS = 60 * 1000; // 60s 未消除一对即判负
 const COMBO_WINDOW_MS = 3500;
-const SPECTATOR_TTL_MS = 45 * 1000;
-const WAITING_SEAT_TTL_MS = 180 * 1000;
+const SPECTATOR_TTL_MS = 15 * 1000;
+const ROOM_HEARTBEAT_TTL_MS = 15 * 1000;
 
 class RoomManager {
   constructor() {
@@ -123,6 +123,98 @@ class RoomManager {
     }
   }
 
+  touchTablePresence(userId, tableId, tabId = null) {
+    if (!userId || tableId == null) return;
+    const uid = String(userId);
+    const table = this.tables.get(Number(tableId));
+    if (!table) return;
+    const now = Date.now();
+    const cleanTab = tabId ? String(tabId) : null;
+
+    for (const seat of table.seats) {
+      if (seat && seat.userId === uid) {
+        seat.lastRoomSeenAt = now;
+        if (cleanTab) seat.tabId = cleanTab;
+      }
+    }
+    if (table.spectators.has(uid)) {
+      const sp = table.spectators.get(uid);
+      sp.lastRoomSeenAt = now;
+      if (cleanTab) sp.tabId = cleanTab;
+    }
+  }
+
+  shouldEvictPresence(entry, now, options = {}) {
+    if (!entry) return false;
+    const { onlyTabId = null, ifStaleMs = null, requireStaleMs = null } = options;
+    const lastSeen = entry.lastRoomSeenAt || entry.joinedAt || 0;
+    const age = now - lastSeen;
+
+    if (requireStaleMs != null && age < requireStaleMs) {
+      return false;
+    }
+    if (onlyTabId && entry.tabId && entry.tabId !== String(onlyTabId)) {
+      if (ifStaleMs != null && age >= ifStaleMs) {
+        return true;
+      }
+      return false;
+    }
+    return true;
+  }
+
+  async leaveAllForUser(userId, options = {}) {
+    if (!userId) return { ok: true, removed: false };
+    const uid = String(userId);
+    const now = Date.now();
+    let anyRemoved = false;
+
+    for (const table of this.tables.values()) {
+      let changed = false;
+      let gameEnded = false;
+
+      if (table.spectators.has(uid)) {
+        const sp = table.spectators.get(uid);
+        if (this.shouldEvictPresence(sp, now, options)) {
+          table.spectators.delete(uid);
+          changed = true;
+          anyRemoved = true;
+        }
+      }
+
+      for (let i = 0; i < SEATS_PER_TABLE; i += 1) {
+        const seat = table.seats[i];
+        if (seat && seat.userId === uid && this.shouldEvictPresence(seat, now, options)) {
+          table.seats[i] = null;
+          changed = true;
+          anyRemoved = true;
+
+          if (table.status === 'playing' && table.game && table.game.players[uid]) {
+            const gp = table.game.players[uid];
+            if (gp.status === 'playing') {
+              gp.status = 'eliminated';
+              gp.eliminatedReason = '中途退出房间';
+              gp.eliminatedAt = now;
+              this.addTableLog(table, `${seat.name} 退出了房间，视为弃权淘汰`, 'warn');
+            }
+            gameEnded = (await this.checkGameCompletion(table)) || gameEnded;
+          } else {
+            this.addTableLog(table, `${seat.name} 离开了房间`, 'info');
+            const started = await this.tryAutoStartIfAllReady(table);
+            if (started) {
+              gameEnded = true;
+            }
+          }
+        }
+      }
+
+      if (changed && !gameEnded) {
+        this.bumpTable(table, 'player_left');
+      }
+    }
+
+    return { ok: true, removed: anyRemoved };
+  }
+
   findUserLocation(userId) {
     const uid = String(userId);
     for (const table of this.tables.values()) {
@@ -188,7 +280,7 @@ class RoomManager {
    * - 若桌子 4 个座位已满：不可加入座位，提示并自动转为观战
    * - 否则坐入指定空位或第一个空位
    */
-  async sitAtTable(profile, tableId, preferredSeatIndex = null) {
+  async sitAtTable(profile, tableId, preferredSeatIndex = null, tabId = null) {
     const tId = Number(tableId);
     const table = this.tables.get(tId);
     if (!table) {
@@ -197,12 +289,42 @@ class RoomManager {
 
     this.touchUser(profile);
     const uid = String(profile.userId);
+    const now = Date.now();
+    const cleanTab = tabId ? String(tabId) : null;
     await this.detachFromOtherTables(uid, tId);
 
     // 检查是否已经坐在本桌
     for (let i = 0; i < SEATS_PER_TABLE; i += 1) {
       if (table.seats[i] && table.seats[i].userId === uid) {
         table.spectators.delete(uid);
+        table.seats[i].lastRoomSeenAt = now;
+        if (cleanTab) table.seats[i].tabId = cleanTab;
+
+        if (
+          table.status === 'waiting' &&
+          preferredSeatIndex != null &&
+          Number.isInteger(Number(preferredSeatIndex)) &&
+          Number(preferredSeatIndex) >= 0 &&
+          Number(preferredSeatIndex) < SEATS_PER_TABLE &&
+          table.seats[Number(preferredSeatIndex)] === null
+        ) {
+          const nextIdx = Number(preferredSeatIndex);
+          const moved = table.seats[i];
+          table.seats[i] = null;
+          moved.ready = false;
+          table.seats[nextIdx] = moved;
+          this.addTableLog(table, `${profile.name} 换到了 ${nextIdx + 1} 号座位`, 'info');
+          this.bumpTable(table);
+          return {
+            ok: true,
+            joinedAs: 'player',
+            alreadySeated: true,
+            seatIndex: nextIdx,
+            notice: null,
+            table: this.serializeTableForUser(table, uid),
+          };
+        }
+
         return {
           ok: true,
           joinedAs: 'player',
@@ -222,7 +344,9 @@ class RoomManager {
         level: profile.level,
         title: profile.title,
         badgeColor: profile.badgeColor,
-        joinedAt: Date.now(),
+        joinedAt: now,
+        lastRoomSeenAt: now,
+        tabId: cleanTab,
       });
       this.addTableLog(table, `${profile.name} 进入观战席`, 'info');
       this.bumpTable(table);
@@ -263,7 +387,9 @@ class RoomManager {
         level: profile.level,
         title: profile.title,
         badgeColor: profile.badgeColor,
-        joinedAt: Date.now(),
+        joinedAt: now,
+        lastRoomSeenAt: now,
+        tabId: cleanTab,
       });
       if (!wasSpectating) {
         this.addTableLog(table, `${profile.name} 进入观战席（满桌观战）`, 'info');
@@ -290,7 +416,9 @@ class RoomManager {
       badgeColor: profile.badgeColor,
       wins: profile.wins,
       ready: false,
-      joinedAt: Date.now(),
+      joinedAt: now,
+      lastRoomSeenAt: now,
+      tabId: cleanTab,
     };
     this.addTableLog(table, `${profile.name} 坐下了 ${targetSeat + 1} 号座位`, 'info');
     this.bumpTable(table);
@@ -307,7 +435,7 @@ class RoomManager {
   /**
    * 主动进入观战模式
    */
-  async spectateTable(profile, tableId) {
+  async spectateTable(profile, tableId, tabId = null) {
     const tId = Number(tableId);
     const table = this.tables.get(tId);
     if (!table) {
@@ -316,6 +444,8 @@ class RoomManager {
 
     this.touchUser(profile);
     const uid = String(profile.userId);
+    const now = Date.now();
+    const cleanTab = tabId ? String(tabId) : null;
     await this.detachFromOtherTables(uid, tId);
 
     // 如果原本在当前桌等待座位上，先起身转入观战
@@ -335,7 +465,9 @@ class RoomManager {
       level: profile.level,
       title: profile.title,
       badgeColor: profile.badgeColor,
-      joinedAt: Date.now(),
+      joinedAt: now,
+      lastRoomSeenAt: now,
+      tabId: cleanTab,
     });
     if (!wasSpectating) {
       this.addTableLog(table, `${profile.name} 进入了观战席`, 'info');
@@ -351,43 +483,34 @@ class RoomManager {
   }
 
   /**
-   * 离开当前桌子返回大厅
+   * 离开当前桌子返回大厅（同时清理该用户所有残留席位）
    */
-  async leaveTable(profile, tableId) {
+  async leaveTable(profile, tableId, tabId = null) {
     const uid = String(profile.userId);
-    if (tableId != null) {
+    await this.leaveAllForUser(uid, tabId ? { onlyTabId: tabId, ifStaleMs: 4000 } : {});
+    if (tableId != null && this.tables.has(Number(tableId))) {
       const table = this.tables.get(Number(tableId));
-      if (table) {
-        let changed = false;
-        if (table.spectators.delete(uid)) {
+      let changed = false;
+      if (table.spectators.delete(uid)) changed = true;
+      for (let i = 0; i < SEATS_PER_TABLE; i += 1) {
+        const seat = table.seats[i];
+        if (seat && seat.userId === uid) {
+          table.seats[i] = null;
           changed = true;
-        }
-        for (let i = 0; i < SEATS_PER_TABLE; i += 1) {
-          const seat = table.seats[i];
-          if (seat && seat.userId === uid) {
-            if (table.status === 'playing' && table.game && table.game.players[uid]) {
-              const gp = table.game.players[uid];
-              if (gp.status === 'playing') {
-                gp.status = 'eliminated';
-                gp.eliminatedReason = '中途离桌弃权';
-                gp.eliminatedAt = Date.now();
-                this.addTableLog(table, `${seat.name} 离开牌桌，视为弃权淘汰`, 'warn');
-              }
-              table.seats[i] = null;
-              changed = true;
-              await this.checkGameCompletion(table);
-            } else {
-              table.seats[i] = null;
-              this.addTableLog(table, `${seat.name} 离开了座位`, 'info');
-              changed = true;
-              await this.tryAutoStartIfAllReady(table);
+          if (table.status === 'playing' && table.game && table.game.players[uid]) {
+            const gp = table.game.players[uid];
+            if (gp.status === 'playing') {
+              gp.status = 'eliminated';
+              gp.eliminatedReason = '中途退出房间';
+              gp.eliminatedAt = Date.now();
             }
+            await this.checkGameCompletion(table);
+          } else {
+            await this.tryAutoStartIfAllReady(table);
           }
         }
-        if (changed) this.bumpTable(table);
       }
-    } else {
-      await this.detachFromOtherTables(uid, null);
+      if (changed) this.bumpTable(table, 'player_left');
     }
     return { ok: true };
   }
@@ -395,7 +518,7 @@ class RoomManager {
   /**
    * 快速加入：优先匹配已有等待玩家且未满的桌子，其次空桌
    */
-  async quickJoin(profile) {
+  async quickJoin(profile, tabId = null) {
     let bestWithPlayers = null;
     let firstEmpty = null;
 
@@ -413,7 +536,7 @@ class RoomManager {
     }
 
     const chosen = bestWithPlayers || firstEmpty || this.tables.get(1);
-    return this.sitAtTable(profile, chosen.id);
+    return this.sitAtTable(profile, chosen.id, null, tabId);
   }
 
   /**
@@ -425,6 +548,7 @@ class RoomManager {
     if (table.status !== 'waiting') return { ok: false, error: '对局进行中不可更换地图' };
 
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     const seat = table.seats.find((s) => s && s.userId === uid);
     if (!seat) return { ok: false, error: '只有入座玩家可以选择地图' };
 
@@ -453,6 +577,7 @@ class RoomManager {
 
     this.touchUser(profile);
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     const seat = table.seats.find((s) => s && s.userId === uid);
     if (!seat) return { ok: false, error: '您不在座位上，请先点击空位入座' };
 
@@ -557,6 +682,7 @@ class RoomManager {
 
     this.touchUser(profile);
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     const gp = table.game.players[uid];
     if (!gp) return { ok: false, error: '您不是本局参赛玩家' };
     if (gp.status !== 'playing') return { ok: false, error: '您已结束本局操作' };
@@ -642,6 +768,7 @@ class RoomManager {
 
     this.touchUser(profile);
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     const gp = table.game.players[uid];
     if (!gp || gp.status !== 'playing') return { ok: false, error: '当前无法使用道具' };
     if (gp.bombs <= 0) return { ok: false, error: '炸弹道具已用完' };
@@ -718,6 +845,7 @@ class RoomManager {
 
     this.touchUser(profile);
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     const gp = table.game.players[uid];
     if (!gp || gp.status !== 'playing') return { ok: false, error: '当前无法使用道具' };
     if (gp.shuffles <= 0) return { ok: false, error: '乱序道具已用完' };
@@ -760,6 +888,7 @@ class RoomManager {
 
     this.touchUser(profile);
     const uid = String(profile.userId);
+    this.touchTablePresence(uid, table.id);
     const seatIdx = table.seats.findIndex((s) => s && s.userId === uid);
     const role = seatIdx !== -1 ? 'player' : 'spectator';
 
@@ -853,15 +982,42 @@ class RoomManager {
 
   /**
    * 服务端定时巡检：
-   * 1) 检查所有对局中玩家的 60s 消除超时
-   * 2) 清理长时间断线的观战者与等待席空占座位
+   * 1) 检查所有对局中玩家的 60s 消除超时与房间断线退出
+   * 2) 清理已退出房间或断线的观战者与等待席空占座位（不再被大厅轮询续命）
    */
   async tick() {
     const now = Date.now();
 
     for (const table of this.tables.values()) {
+      let spectatorCleaned = false;
+      for (const [uid, sp] of table.spectators.entries()) {
+        const lastRoomSeen = sp.lastRoomSeenAt || sp.joinedAt || 0;
+        if (now - lastRoomSeen > SPECTATOR_TTL_MS) {
+          table.spectators.delete(uid);
+          spectatorCleaned = true;
+        }
+      }
+
       if (table.status === 'playing' && table.game) {
-        let stateChanged = false;
+        let stateChanged = spectatorCleaned;
+
+        for (let i = 0; i < SEATS_PER_TABLE; i += 1) {
+          const seat = table.seats[i];
+          if (!seat) continue;
+          const lastRoomSeen = seat.lastRoomSeenAt || seat.joinedAt || 0;
+          if (now - lastRoomSeen > ROOM_HEARTBEAT_TTL_MS) {
+            table.seats[i] = null;
+            stateChanged = true;
+            const gp = table.game.players[seat.userId];
+            if (gp && gp.status === 'playing') {
+              gp.status = 'eliminated';
+              gp.eliminatedReason = '离线退出房间';
+              gp.eliminatedAt = now;
+            }
+            this.addTableLog(table, `${seat.name} 已离线，自动释放房间座位`, 'warn');
+          }
+        }
+
         for (const gp of Object.values(table.game.players)) {
           if (gp.status === 'playing' && now >= gp.deadlineAt) {
             gp.status = 'eliminated';
@@ -878,30 +1034,23 @@ class RoomManager {
           }
         }
       } else if (table.status === 'waiting') {
-        let cleaned = false;
-        for (const [uid, sp] of table.spectators.entries()) {
-          const pres = this.userPresence.get(uid);
-          const lastSeen = pres ? pres.lastSeenAt : sp.joinedAt;
-          if (now - lastSeen > SPECTATOR_TTL_MS) {
-            table.spectators.delete(uid);
-            cleaned = true;
-          }
-        }
+        let cleaned = spectatorCleaned;
         for (let i = 0; i < SEATS_PER_TABLE; i += 1) {
           const seat = table.seats[i];
           if (seat) {
-            const pres = this.userPresence.get(seat.userId);
-            const lastSeen = pres ? pres.lastSeenAt : seat.joinedAt;
-            if (now - lastSeen > WAITING_SEAT_TTL_MS) {
+            const lastRoomSeen = seat.lastRoomSeenAt || seat.joinedAt || 0;
+            if (now - lastRoomSeen > ROOM_HEARTBEAT_TTL_MS) {
               table.seats[i] = null;
-              this.addTableLog(table, `${seat.name} 长时间离线，已自动离座`, 'info');
+              this.addTableLog(table, `${seat.name} 已离开房间，自动释放座位`, 'info');
               cleaned = true;
             }
           }
         }
         if (cleaned) {
-          await this.tryAutoStartIfAllReady(table);
-          this.bumpTable(table);
+          const started = await this.tryAutoStartIfAllReady(table);
+          if (!started) {
+            this.bumpTable(table);
+          }
         }
       }
     }
@@ -1060,6 +1209,14 @@ class RoomManager {
       this.addTableLog(table, '对局结束！60秒内未完成消除，挑战失败。', 'timeout');
     }
 
+    // 结算回到等待态前，清理已断线超过房间心跳阈值的空占座位
+    for (let i = 0; i < SEATS_PER_TABLE; i += 1) {
+      const seat = table.seats[i];
+      if (seat && now - (seat.lastRoomSeenAt || seat.joinedAt || 0) > ROOM_HEARTBEAT_TTL_MS) {
+        table.seats[i] = null;
+      }
+    }
+
     table.status = 'waiting';
     table.game = null;
     this.bumpTable(table, 'game_finished', { result: table.lastResult });
@@ -1112,7 +1269,7 @@ class RoomManager {
   }
 
   /**
-   * 单桌详情序列化（区分在场参赛者 vs 观战者/已淘汰者，防止参赛者偷看对手具体花色，同时让观战者可切换任意玩家高清全盘面）
+   * 单桌详情序列化。对战和观战均可查看真实花色，操作仍按请求者的 userId 校验。
    */
   serializeTableForUser(table, viewerUserId) {
     const uid = String(viewerUserId || '');
@@ -1123,13 +1280,8 @@ class RoomManager {
 
     let gameView = null;
     if (table.status === 'playing' && table.game) {
-      const myPlayer = table.game.players[uid] || null;
-      // 观战者、或已经淘汰/完赛的玩家，可以观看场上所有玩家的实时完整彩色盘面
-      const canSeeAllFullGrids = !myPlayer || myPlayer.status !== 'playing';
-
       const playersView = {};
       for (const [pId, gp] of Object.entries(table.game.players)) {
-        const showFullGrid = pId === uid || canSeeAllFullGrids;
         playersView[pId] = {
           userId: gp.userId,
           name: gp.name,
@@ -1148,7 +1300,7 @@ class RoomManager {
           eliminatedReason: gp.eliminatedReason,
           deadlocked: pId === uid ? gp.deadlocked : false,
           lastEffect: gp.lastEffect,
-          grid: showFullGrid ? gp.grid : null,
+          grid: gp.grid,
           miniGrid: extractOccupancyGrid(gp.grid),
         };
       }
@@ -1163,7 +1315,7 @@ class RoomManager {
         totalPairs: table.game.totalPairs,
         startedAt: table.game.startedAt,
         participantCount: table.game.participantCount,
-        canSeeAllFullGrids,
+        canSeeAllFullGrids: true,
         players: playersView,
       };
     }

@@ -87,18 +87,45 @@ async function requireProfile(ctx) {
   return profile;
 }
 
-async function leaveLlkIfPresent(profile) {
-  const loc = roomManager.findUserLocation(profile.userId);
-  if (loc) {
-    await roomManager.leaveTable(profile, loc.tableId);
+function extractTabId(ctx) {
+  const raw =
+    ctx.headers['x-client-tab'] ||
+    ctx.query.tabId ||
+    (ctx.request && ctx.request.body && ctx.request.body.tabId) ||
+    '';
+  const clean = String(raw)
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '')
+    .slice(0, 48);
+  return clean || null;
+}
+
+function extractUrlParam(queryUrl, key) {
+  if (!queryUrl) return null;
+  try {
+    const u = new URL(queryUrl, 'http://localhost');
+    const clean = String(u.searchParams.get(key) || '')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 48);
+    return clean || null;
+  } catch {
+    return null;
   }
 }
 
-async function leaveQqtIfPresent(profile) {
-  const loc = qqtManager.findUserLocation(profile.userId);
-  if (loc) {
-    await qqtManager.leaveTable(profile, loc.tableId);
-  }
+async function leaveLlkIfPresent(profile, tabId = null) {
+  await roomManager.leaveAllForUser(
+    profile.userId,
+    tabId ? { onlyTabId: tabId, ifStaleMs: 4000 } : {}
+  );
+}
+
+async function leaveQqtIfPresent(profile, tabId = null) {
+  await qqtManager.leaveAllForUser(
+    profile.userId,
+    tabId ? { onlyTabId: tabId, ifStaleMs: 4000 } : {}
+  );
 }
 
 const app = new Koa();
@@ -158,6 +185,7 @@ router.get('/api/whoami', async (ctx) => {
 
 router.get('/api/bootstrap', async (ctx) => {
   const profile = await requireProfile(ctx);
+  const tabId = extractTabId(ctx);
   const leaderboard = await db.getLeaderboard(15);
   const requestedGame = ctx.query.game === 'qqt' ? 'qqt' : 'llk';
   const requestedTableId = ctx.query.tableId ? Number(ctx.query.tableId) : null;
@@ -166,31 +194,22 @@ router.get('/api/bootstrap', async (ctx) => {
   let activeQqtTable = null;
 
   if (requestedGame === 'qqt' && requestedTableId && qqtManager.tables.has(requestedTableId)) {
+    qqtManager.touchTablePresence(profile.userId, requestedTableId, tabId);
     activeQqtTable = qqtManager.serializeTableForUser(
       qqtManager.tables.get(requestedTableId),
       profile.userId
     );
   } else if (requestedTableId && roomManager.tables.has(requestedTableId)) {
+    roomManager.touchTablePresence(profile.userId, requestedTableId, tabId);
     activeTable = roomManager.serializeTableForUser(
       roomManager.tables.get(requestedTableId),
       profile.userId
     );
   } else {
-    const qqtLoc = qqtManager.findUserLocation(profile.userId);
-    if (qqtLoc && qqtManager.tables.has(qqtLoc.tableId)) {
-      activeQqtTable = qqtManager.serializeTableForUser(
-        qqtManager.tables.get(qqtLoc.tableId),
-        profile.userId
-      );
-    } else {
-      const llkLoc = roomManager.findUserLocation(profile.userId);
-      if (llkLoc && roomManager.tables.has(llkLoc.tableId)) {
-        activeTable = roomManager.serializeTableForUser(
-          roomManager.tables.get(llkLoc.tableId),
-          profile.userId
-        );
-      }
-    }
+    // 进入大厅根地址（无指定桌号）时，清理当前标签页或已失联的残留占座，不再把已退房玩家强行拉回旧房间
+    const evictOpts = tabId ? { onlyTabId: tabId, ifStaleMs: 3500 } : { ifStaleMs: 3500 };
+    await roomManager.leaveAllForUser(profile.userId, evictOpts);
+    await qqtManager.leaveAllForUser(profile.userId, evictOpts);
   }
 
   ctx.body = {
@@ -206,6 +225,7 @@ router.get('/api/bootstrap', async (ctx) => {
 
 router.get('/api/sync', async (ctx) => {
   const profile = await requireProfile(ctx);
+  const tabId = extractTabId(ctx);
   const game = ctx.query.game === 'qqt' ? 'qqt' : 'llk';
   const tableId = ctx.query.tableId ? Number(ctx.query.tableId) : null;
 
@@ -213,9 +233,15 @@ router.get('/api/sync', async (ctx) => {
   let qqtTableData = null;
 
   if (game === 'qqt' && tableId && qqtManager.tables.has(tableId)) {
+    qqtManager.touchTablePresence(profile.userId, tableId, tabId);
     qqtTableData = qqtManager.serializeTableForUser(qqtManager.tables.get(tableId), profile.userId);
   } else if (tableId && roomManager.tables.has(tableId)) {
+    roomManager.touchTablePresence(profile.userId, tableId, tabId);
     tableData = roomManager.serializeTableForUser(roomManager.tables.get(tableId), profile.userId);
+  } else if (ctx.query.scene === 'lobby') {
+    const evictOpts = tabId ? { onlyTabId: tabId, ifStaleMs: 4500 } : {};
+    await roomManager.leaveAllForUser(profile.userId, evictOpts);
+    await qqtManager.leaveAllForUser(profile.userId, evictOpts);
   }
 
   ctx.body = {
@@ -226,6 +252,19 @@ router.get('/api/sync', async (ctx) => {
     qqtLobby: qqtManager.serializeLobby(),
     table: tableData,
     qqtTable: qqtTableData,
+  };
+});
+
+router.post('/api/leave-all', async (ctx) => {
+  const profile = await requireProfile(ctx);
+  const tabId = extractTabId(ctx);
+  const opts = tabId ? { onlyTabId: tabId, ifStaleMs: 4000 } : {};
+  await roomManager.leaveAllForUser(profile.userId, opts);
+  await qqtManager.leaveAllForUser(profile.userId, opts);
+  ctx.body = {
+    ok: true,
+    lobby: roomManager.serializeLobby(),
+    qqtLobby: qqtManager.serializeLobby(),
   };
 });
 
@@ -244,29 +283,38 @@ router.post('/api/lobby/chat', async (ctx) => {
 /* ==================== 游戏 1：欢乐连连看 接口 ==================== */
 router.post('/api/tables/quick-join', async (ctx) => {
   const profile = await requireProfile(ctx);
-  await leaveQqtIfPresent(profile);
-  ctx.body = await roomManager.quickJoin(profile);
+  const tabId = extractTabId(ctx);
+  await leaveQqtIfPresent(profile, tabId);
+  ctx.body = await roomManager.quickJoin(profile, tabId);
 });
 
 router.post('/api/tables/:id/sit', async (ctx) => {
   const profile = await requireProfile(ctx);
-  await leaveQqtIfPresent(profile);
+  const tabId = extractTabId(ctx);
+  await leaveQqtIfPresent(profile, tabId);
   const seatIndex =
     ctx.request.body && ctx.request.body.seatIndex !== undefined
       ? ctx.request.body.seatIndex
       : null;
-  ctx.body = await roomManager.sitAtTable(profile, Number(ctx.params.id), seatIndex);
+  ctx.body = await roomManager.sitAtTable(profile, Number(ctx.params.id), seatIndex, tabId);
 });
 
 router.post('/api/tables/:id/spectate', async (ctx) => {
   const profile = await requireProfile(ctx);
-  await leaveQqtIfPresent(profile);
-  ctx.body = await roomManager.spectateTable(profile, Number(ctx.params.id));
+  const tabId = extractTabId(ctx);
+  await leaveQqtIfPresent(profile, tabId);
+  ctx.body = await roomManager.spectateTable(profile, Number(ctx.params.id), tabId);
 });
 
 router.post('/api/tables/:id/leave', async (ctx) => {
   const profile = await requireProfile(ctx);
-  ctx.body = await roomManager.leaveTable(profile, Number(ctx.params.id));
+  const tabId = extractTabId(ctx);
+  await roomManager.leaveTable(profile, Number(ctx.params.id), tabId);
+  ctx.body = {
+    ok: true,
+    lobby: roomManager.serializeLobby(),
+    qqtLobby: qqtManager.serializeLobby(),
+  };
 });
 
 router.post('/api/tables/:id/map', async (ctx) => {
@@ -316,29 +364,38 @@ router.post('/api/tables/:id/shuffle', async (ctx) => {
 /* ==================== 游戏 2：红薯堂（致敬 QQ堂）接口 ==================== */
 router.post('/api/qqt/tables/quick-join', async (ctx) => {
   const profile = await requireProfile(ctx);
-  await leaveLlkIfPresent(profile);
-  ctx.body = await qqtManager.quickJoin(profile);
+  const tabId = extractTabId(ctx);
+  await leaveLlkIfPresent(profile, tabId);
+  ctx.body = await qqtManager.quickJoin(profile, tabId);
 });
 
 router.post('/api/qqt/tables/:id/sit', async (ctx) => {
   const profile = await requireProfile(ctx);
-  await leaveLlkIfPresent(profile);
+  const tabId = extractTabId(ctx);
+  await leaveLlkIfPresent(profile, tabId);
   const seatIndex =
     ctx.request.body && ctx.request.body.seatIndex !== undefined
       ? ctx.request.body.seatIndex
       : null;
-  ctx.body = await qqtManager.sitAtTable(profile, Number(ctx.params.id), seatIndex);
+  ctx.body = await qqtManager.sitAtTable(profile, Number(ctx.params.id), seatIndex, tabId);
 });
 
 router.post('/api/qqt/tables/:id/spectate', async (ctx) => {
   const profile = await requireProfile(ctx);
-  await leaveLlkIfPresent(profile);
-  ctx.body = await qqtManager.spectateTable(profile, Number(ctx.params.id));
+  const tabId = extractTabId(ctx);
+  await leaveLlkIfPresent(profile, tabId);
+  ctx.body = await qqtManager.spectateTable(profile, Number(ctx.params.id), tabId);
 });
 
 router.post('/api/qqt/tables/:id/leave', async (ctx) => {
   const profile = await requireProfile(ctx);
-  ctx.body = await qqtManager.leaveTable(profile, Number(ctx.params.id));
+  const tabId = extractTabId(ctx);
+  await qqtManager.leaveTable(profile, Number(ctx.params.id), tabId);
+  ctx.body = {
+    ok: true,
+    lobby: roomManager.serializeLobby(),
+    qqtLobby: qqtManager.serializeLobby(),
+  };
 });
 
 router.post('/api/qqt/tables/:id/map', async (ctx) => {
@@ -414,6 +471,7 @@ server.on('upgrade', (req, socket, head) => {
   }
   wss.handleUpgrade(req, socket, head, (ws) => {
     ws.publicPlayer = player;
+    ws.tabId = extractUrlParam(req.url, 'tabId');
     ws.watchingGame = 'llk';
     ws.watchingTableId = null;
     wss.emit('connection', ws, req);
@@ -447,6 +505,7 @@ wss.on('connection', async (ws) => {
         ws.watchingTableId = msg.tableId ? Number(msg.tableId) : null;
         if (ws.watchingGame === 'qqt') {
           if (ws.watchingTableId && qqtManager.tables.has(ws.watchingTableId)) {
+            qqtManager.touchTablePresence(ws.publicPlayer.userId, ws.watchingTableId, ws.tabId);
             const table = qqtManager.tables.get(ws.watchingTableId);
             ws.send(
               JSON.stringify({
@@ -456,6 +515,7 @@ wss.on('connection', async (ws) => {
             );
           }
         } else if (ws.watchingTableId && roomManager.tables.has(ws.watchingTableId)) {
+          roomManager.touchTablePresence(ws.publicPlayer.userId, ws.watchingTableId, ws.tabId);
           const table = roomManager.tables.get(ws.watchingTableId);
           ws.send(
             JSON.stringify({
@@ -464,7 +524,21 @@ wss.on('connection', async (ws) => {
             })
           );
         }
+      } else if (msg.type === 'leave_room') {
+        ws.watchingTableId = null;
+        const opts = ws.tabId ? { onlyTabId: ws.tabId, ifStaleMs: 4000 } : {};
+        await roomManager.leaveAllForUser(ws.publicPlayer.userId, opts);
+        await qqtManager.leaveAllForUser(ws.publicPlayer.userId, opts);
+        ws.send(
+          JSON.stringify({
+            type: 'left_room_ack',
+            serverTime: Date.now(),
+            lobby: roomManager.serializeLobby(),
+            qqtLobby: qqtManager.serializeLobby(),
+          })
+        );
       } else if (msg.type === 'qqt_input' && msg.tableId) {
+        qqtManager.touchTablePresence(ws.publicPlayer.userId, Number(msg.tableId), ws.tabId);
         qqtManager.handlePlayerInput(
           { userId: ws.publicPlayer.userId, name: ws.publicPlayer.name },
           Number(msg.tableId),
@@ -474,6 +548,13 @@ wss.on('connection', async (ws) => {
         const profile = await db.upsertUser(ws.publicPlayer, false);
         roomManager.touchUser(profile);
         qqtManager.touchUser(profile);
+        if (ws.watchingTableId) {
+          if (ws.watchingGame === 'qqt') {
+            qqtManager.touchTablePresence(ws.publicPlayer.userId, ws.watchingTableId, ws.tabId);
+          } else {
+            roomManager.touchTablePresence(ws.publicPlayer.userId, ws.watchingTableId, ws.tabId);
+          }
+        }
         ws.send(JSON.stringify({ type: 'pong', serverTime: Date.now() }));
       }
     } catch {
@@ -483,6 +564,33 @@ wss.on('connection', async (ws) => {
 
   ws.on('close', () => {
     wsClients.delete(ws);
+    const uid = ws.publicPlayer && ws.publicPlayer.userId;
+    const closedTabId = ws.tabId;
+    if (!uid) return;
+    const timer = setTimeout(() => {
+      let hasActiveRoomSocket = false;
+      for (const client of wsClients) {
+        if (
+          client.readyState === 1 &&
+          client.publicPlayer &&
+          client.publicPlayer.userId === uid &&
+          (!closedTabId || client.tabId === closedTabId) &&
+          client.watchingTableId != null
+        ) {
+          hasActiveRoomSocket = true;
+          break;
+        }
+      }
+      if (!hasActiveRoomSocket) {
+        const evictOpts = {
+          onlyTabId: closedTabId,
+          requireStaleMs: 2200,
+        };
+        roomManager.leaveAllForUser(uid, evictOpts).catch(() => {});
+        qqtManager.leaveAllForUser(uid, evictOpts).catch(() => {});
+      }
+    }, 2500);
+    if (timer.unref) timer.unref();
   });
 });
 
