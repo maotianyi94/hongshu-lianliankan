@@ -18,24 +18,29 @@ import {
   saveNicknameLocally,
 } from './api';
 import {
+  GameKind,
   LeaderboardEntry,
   LobbyState,
+  QqtDirection,
+  QqtLobbyState,
+  QqtTableDetailState,
   TableDetailState,
   UserProfile,
 } from './types';
 import { LobbyView } from './components/LobbyView';
 import { RoomView } from './components/RoomView';
+import { QqtRoomView } from './components/QqtRoomView';
 import { sound } from './sound';
 
 const FUN_NICKNAMES = [
   '快乐小红薯',
+  '糖泡小霸王',
   '闪电连击王',
   '摸鱼小天才',
-  '决战到天亮',
+  '包子铺掌柜',
   '紫禁清盘手',
   '暴走炸弹人',
-  '冰晶消除师',
-  '连连看宗师',
+  '冰晶飞毛腿',
   '好运锦鲤薯',
   '手速天花板',
 ];
@@ -50,8 +55,10 @@ interface BootstrapResponse {
   ok: boolean;
   me: UserProfile;
   lobby: LobbyState;
+  qqtLobby: QqtLobbyState;
   leaderboard: LeaderboardEntry[];
   table: TableDetailState | null;
+  qqtTable: QqtTableDetailState | null;
 }
 
 interface SyncResponse {
@@ -59,16 +66,18 @@ interface SyncResponse {
   serverTime: number;
   me: UserProfile;
   lobby: LobbyState;
+  qqtLobby: QqtLobbyState;
   table: TableDetailState | null;
+  qqtTable: QqtTableDetailState | null;
 }
 
-interface SitResponse {
+interface SitResponse<T> {
   ok: boolean;
   joinedAs: 'player' | 'spectator';
   blockedReason?: 'full' | 'playing';
   seatIndex?: number;
   notice?: string | null;
-  table: TableDetailState;
+  table: T;
   error?: string;
 }
 
@@ -78,8 +87,13 @@ interface ToastItem {
   type: 'info' | 'warn' | 'success';
 }
 
-function updateUrlTableParam(tableId: number | null) {
+function updateUrlGameAndTable(game: GameKind, tableId: number | null) {
   const url = new URL(window.location.href);
+  if (game === 'qqt') {
+    url.searchParams.set('game', 'qqt');
+  } else {
+    url.searchParams.delete('game');
+  }
   if (tableId != null) {
     url.searchParams.set('table', String(tableId));
   } else {
@@ -91,10 +105,16 @@ function updateUrlTableParam(tableId: number | null) {
 export function App() {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [activeGame, setActiveGame] = useState<GameKind>(() => {
+    const p = new URLSearchParams(window.location.search);
+    return p.get('game') === 'qqt' ? 'qqt' : 'llk';
+  });
   const [me, setMe] = useState<UserProfile | null>(null);
   const [lobby, setLobby] = useState<LobbyState | null>(null);
+  const [qqtLobby, setQqtLobby] = useState<QqtLobbyState | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [activeTable, setActiveTable] = useState<TableDetailState | null>(null);
+  const [activeQqtTable, setActiveQqtTable] = useState<QqtTableDetailState | null>(null);
   const [entryNotice, setEntryNotice] = useState<string | null>(null);
   const [serverClockOffset, setServerClockOffset] = useState(0);
   const [wsConnected, setWsConnected] = useState(false);
@@ -107,11 +127,13 @@ export function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const activeTableIdRef = useRef<number | null>(null);
+  const activeQqtTableIdRef = useRef<number | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const lastResultUidRef = useRef<string | null>(null);
-  const pendingUrlTableRef = useRef<number | null>(null);
+  const pendingUrlTargetRef = useRef<{ game: GameKind; tableId: number } | null>(null);
 
   activeTableIdRef.current = activeTable ? activeTable.id : null;
+  activeQqtTableIdRef.current = activeQqtTable ? activeQqtTable.id : null;
 
   const pushToast = useCallback(
     (msg: string, type: 'info' | 'warn' | 'success' = 'info') => {
@@ -130,9 +152,16 @@ export function App() {
     }
   }, []);
 
-  // 单调版本号保护：丢弃晚到的旧 /sync 或旧快照响应，防止高速连点时盘面被回滚
   const applyTableSnapshot = useCallback((incoming: TableDetailState) => {
     setActiveTable((prev) => {
+      if (!prev || prev.id !== incoming.id) return incoming;
+      if (incoming.version < prev.version) return prev;
+      return incoming;
+    });
+  }, []);
+
+  const applyQqtTableSnapshot = useCallback((incoming: QqtTableDetailState) => {
+    setActiveQqtTable((prev) => {
       if (!prev || prev.id !== incoming.id) return incoming;
       if (incoming.version < prev.version) return prev;
       return incoming;
@@ -149,16 +178,39 @@ export function App() {
   }, []);
 
   const enterUrlTable = useCallback(
-    async (targetId: number) => {
+    async (game: GameKind, targetId: number) => {
       try {
-        const sitRes = await apiPost<SitResponse>(`tables/${targetId}/sit`, {});
-        if (sitRes.ok) {
-          setActiveTable(sitRes.table);
-          updateClockOffset(sitRes.table.serverTime);
-          updateUrlTableParam(sitRes.table.id);
-          if (sitRes.notice) {
-            setEntryNotice(sitRes.notice);
-            pushToast(sitRes.notice, 'warn');
+        if (game === 'qqt') {
+          const sitRes = await apiPost<SitResponse<QqtTableDetailState>>(
+            `qqt/tables/${targetId}/sit`,
+            {}
+          );
+          if (sitRes.ok) {
+            setActiveGame('qqt');
+            setActiveTable(null);
+            setActiveQqtTable(sitRes.table);
+            updateClockOffset(sitRes.table.serverTime);
+            updateUrlGameAndTable('qqt', sitRes.table.id);
+            if (sitRes.notice) {
+              setEntryNotice(sitRes.notice);
+              pushToast(sitRes.notice, 'warn');
+            }
+          }
+        } else {
+          const sitRes = await apiPost<SitResponse<TableDetailState>>(
+            `tables/${targetId}/sit`,
+            {}
+          );
+          if (sitRes.ok) {
+            setActiveGame('llk');
+            setActiveQqtTable(null);
+            setActiveTable(sitRes.table);
+            updateClockOffset(sitRes.table.serverTime);
+            updateUrlGameAndTable('llk', sitRes.table.id);
+            if (sitRes.notice) {
+              setEntryNotice(sitRes.notice);
+              pushToast(sitRes.notice, 'warn');
+            }
           }
         }
       } catch (err) {
@@ -168,19 +220,20 @@ export function App() {
     [pushToast, updateClockOffset]
   );
 
-  // 初始化加载 + 首次进入弹出昵称设置框 + URL ?table=N 深链入桌处理
   useEffect(() => {
     let cancelled = false;
 
     async function init() {
       try {
         const params = new URLSearchParams(window.location.search);
+        const urlGame: GameKind = params.get('game') === 'qqt' ? 'qqt' : 'llk';
         const rawTableParam = params.get('table');
         const boot = await apiGet<BootstrapResponse>('bootstrap');
         if (cancelled) return;
 
         setMe(boot.me);
         setLobby(boot.lobby);
+        setQqtLobby(boot.qqtLobby);
         setLeaderboard(boot.leaderboard);
         updateClockOffset(boot.lobby.serverTime);
 
@@ -189,12 +242,14 @@ export function App() {
           saveNicknameLocally(boot.me.name);
         }
 
+        const maxTables =
+          urlGame === 'qqt' ? boot.qqtLobby.tables.length : boot.lobby.tables.length;
         let validUrlTable: number | null = null;
         if (rawTableParam) {
           const targetId = Number(rawTableParam);
-          if (!Number.isInteger(targetId) || targetId < 1 || targetId > boot.lobby.tables.length) {
+          if (!Number.isInteger(targetId) || targetId < 1 || targetId > maxTables) {
             pushToast(`URL 指定的桌号 (${rawTableParam}) 不存在，已为您进入大厅`, 'warn');
-            updateUrlTableParam(null);
+            updateUrlGameAndTable(urlGame, null);
           } else {
             validUrlTable = targetId;
           }
@@ -204,13 +259,21 @@ export function App() {
           setIsFirstEntry(true);
           setNicknameDraft(pickRandomNickname());
           setShowNicknameModal(true);
-          pendingUrlTableRef.current = validUrlTable;
+          if (validUrlTable != null) {
+            pendingUrlTargetRef.current = { game: urlGame, tableId: validUrlTable };
+          }
         } else if (validUrlTable != null) {
-          await enterUrlTable(validUrlTable);
+          await enterUrlTable(urlGame, validUrlTable);
+        } else if (boot.qqtTable) {
+          setActiveGame('qqt');
+          setActiveQqtTable(boot.qqtTable);
+          updateClockOffset(boot.qqtTable.serverTime);
+          updateUrlGameAndTable('qqt', boot.qqtTable.id);
         } else if (boot.table) {
+          setActiveGame('llk');
           setActiveTable(boot.table);
           updateClockOffset(boot.table.serverTime);
-          updateUrlTableParam(boot.table.id);
+          updateUrlGameAndTable('llk', boot.table.id);
         }
       } catch (err) {
         if (cancelled) return;
@@ -226,7 +289,7 @@ export function App() {
     };
   }, [enterUrlTable, pushToast, updateClockOffset]);
 
-  // WebSocket 实时通道 + HTTP 同步双保险
+  // WebSocket 实时通道（同时推送连连看与红薯堂 20Hz 状态帧）
   useEffect(() => {
     if (loading || authError) return;
     let disposed = false;
@@ -242,10 +305,19 @@ export function App() {
         ws.onopen = () => {
           failCount = 0;
           setWsConnected(true);
-          if (activeTableIdRef.current != null) {
+          if (activeQqtTableIdRef.current != null) {
             ws.send(
               JSON.stringify({
                 type: 'watch_table',
+                game: 'qqt',
+                tableId: activeQqtTableIdRef.current,
+              })
+            );
+          } else if (activeTableIdRef.current != null) {
+            ws.send(
+              JSON.stringify({
+                type: 'watch_table',
+                game: 'llk',
                 tableId: activeTableIdRef.current,
               })
             );
@@ -261,9 +333,18 @@ export function App() {
               setLobby(pkt.lobby);
               updateClockOffset(pkt.lobby.serverTime);
             }
+            if (pkt.qqtLobby) {
+              setQqtLobby(pkt.qqtLobby);
+              updateClockOffset(pkt.qqtLobby.serverTime);
+            }
             if (pkt.type === 'table_snapshot' && pkt.table) {
               if (activeTableIdRef.current === pkt.table.id) {
                 applyTableSnapshot(pkt.table);
+                updateClockOffset(pkt.table.serverTime);
+              }
+            } else if (pkt.type === 'qqt_table_snapshot' && pkt.table) {
+              if (activeQqtTableIdRef.current === pkt.table.id) {
+                applyQqtTableSnapshot(pkt.table);
                 updateClockOffset(pkt.table.serverTime);
               }
             }
@@ -296,28 +377,42 @@ export function App() {
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
       if (wsRef.current) wsRef.current.close();
     };
-  }, [loading, authError, updateClockOffset]);
+  }, [loading, authError, applyTableSnapshot, applyQqtTableSnapshot, updateClockOffset]);
 
   useEffect(() => {
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(
-        JSON.stringify({
-          type: 'watch_table',
-          tableId: activeTable ? activeTable.id : null,
-        })
-      );
+      if (activeQqtTable) {
+        ws.send(
+          JSON.stringify({
+            type: 'watch_table',
+            game: 'qqt',
+            tableId: activeQqtTable.id,
+          })
+        );
+      } else {
+        ws.send(
+          JSON.stringify({
+            type: 'watch_table',
+            game: 'llk',
+            tableId: activeTable ? activeTable.id : null,
+          })
+        );
+      }
     }
-  }, [activeTable?.id]);
+  }, [activeTable?.id, activeQqtTable?.id]);
 
+  // HTTP 状态同步双保险（无 WS 时红薯堂对局 140ms 极速同步，连连看 380ms 同步）
   useEffect(() => {
     if (loading || authError) return;
 
     const intervalMs = wsConnected
       ? 3200
+      : activeQqtTable?.status === 'playing'
+      ? 140
       : activeTable?.status === 'playing'
       ? 380
-      : activeTable
+      : activeTable || activeQqtTable
       ? 900
       : 2000;
 
@@ -326,13 +421,23 @@ export function App() {
       if (inFlight) return;
       inFlight = true;
       try {
-        const tId = activeTableIdRef.current;
-        const query = tId != null ? `sync?tableId=${tId}` : 'sync';
+        const qId = activeQqtTableIdRef.current;
+        const lId = activeTableIdRef.current;
+        const query =
+          qId != null
+            ? `sync?game=qqt&tableId=${qId}`
+            : lId != null
+            ? `sync?game=llk&tableId=${lId}`
+            : 'sync';
         const res = await apiGet<SyncResponse>(query);
         updateClockOffset(res.serverTime);
         setMe(res.me);
         setLobby(res.lobby);
-        if (tId != null && res.table && activeTableIdRef.current === res.table.id) {
+        if (res.qqtLobby) setQqtLobby(res.qqtLobby);
+        if (qId != null && res.qqtTable && activeQqtTableIdRef.current === res.qqtTable.id) {
+          applyQqtTableSnapshot(res.qqtTable);
+        }
+        if (lId != null && res.table && activeTableIdRef.current === res.table.id) {
           applyTableSnapshot(res.table);
         }
       } catch {
@@ -343,21 +448,35 @@ export function App() {
     }, intervalMs);
 
     return () => window.clearInterval(timer);
-  }, [loading, authError, wsConnected, activeTable?.id, activeTable?.status, updateClockOffset]);
+  }, [
+    loading,
+    authError,
+    wsConnected,
+    activeTable?.id,
+    activeTable?.status,
+    activeQqtTable?.id,
+    activeQqtTable?.status,
+    applyTableSnapshot,
+    applyQqtTableSnapshot,
+    updateClockOffset,
+  ]);
 
+  // 单局结算后立即同步积分与风云榜
+  const latestFinishedUid =
+    activeQqtTable?.lastResult?.matchUid || activeTable?.lastResult?.matchUid || null;
   useEffect(() => {
-    const uid = activeTable?.lastResult?.matchUid || null;
-    if (uid && uid !== lastResultUidRef.current) {
-      lastResultUidRef.current = uid;
-      apiGet<SyncResponse>(`sync?tableId=${activeTable!.id}`)
+    if (latestFinishedUid && latestFinishedUid !== lastResultUidRef.current) {
+      lastResultUidRef.current = latestFinishedUid;
+      apiGet<SyncResponse>('sync')
         .then((res) => {
           setMe(res.me);
           setLobby(res.lobby);
+          if (res.qqtLobby) setQqtLobby(res.qqtLobby);
         })
         .catch(() => {});
       refreshLeaderboard();
     }
-  }, [activeTable?.lastResult?.matchUid, activeTable, refreshLeaderboard]);
+  }, [latestFinishedUid, refreshLeaderboard]);
 
   const handleSaveNickname = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -378,16 +497,14 @@ export function App() {
       pushToast(`欢迎你，${res.me.name}！`, 'success');
       refreshLeaderboard();
 
-      if (pendingUrlTableRef.current != null) {
-        const target = pendingUrlTableRef.current;
-        pendingUrlTableRef.current = null;
-        await enterUrlTable(target);
+      if (pendingUrlTargetRef.current != null) {
+        const target = pendingUrlTargetRef.current;
+        pendingUrlTargetRef.current = null;
+        await enterUrlTable(target.game, target.tableId);
       } else {
-        const syncRes = await apiGet<SyncResponse>(
-          activeTable ? `sync?tableId=${activeTable.id}` : 'sync'
-        );
+        const syncRes = await apiGet<SyncResponse>('sync');
         setLobby(syncRes.lobby);
-        if (syncRes.table) setActiveTable(syncRes.table);
+        if (syncRes.qqtLobby) setQqtLobby(syncRes.qqtLobby);
       }
     } catch (err) {
       pushToast(err instanceof Error ? err.message : '设置昵称失败', 'warn');
@@ -396,19 +513,35 @@ export function App() {
     }
   };
 
-  const handleSitSeat = async (tableId: number, seatIndex: number | null) => {
+  const handleSelectGameChannel = (game: GameKind) => {
+    setActiveGame(game);
+    updateUrlGameAndTable(game, null);
+  };
+
+  /* ==================== 通用大厅入座 / 观战 / 快进（根据 activeGame 路由） ==================== */
+  const handleHallSitSeat = async (tableId: number, seatIndex: number | null) => {
     setBusy(true);
     try {
       const body = seatIndex != null ? { seatIndex } : {};
-      const res = await apiPost<SitResponse>(`tables/${tableId}/sit`, body);
-      setActiveTable(res.table);
-      updateClockOffset(res.table.serverTime);
-      updateUrlTableParam(res.table.id);
-      if (res.notice) {
-        setEntryNotice(res.notice);
-        pushToast(res.notice, 'warn');
+      if (activeGame === 'qqt') {
+        const res = await apiPost<SitResponse<QqtTableDetailState>>(
+          `qqt/tables/${tableId}/sit`,
+          body
+        );
+        setActiveTable(null);
+        setActiveQqtTable(res.table);
+        updateClockOffset(res.table.serverTime);
+        updateUrlGameAndTable('qqt', res.table.id);
+        setEntryNotice(res.notice || null);
+        if (res.notice) pushToast(res.notice, 'warn');
       } else {
-        setEntryNotice(null);
+        const res = await apiPost<SitResponse<TableDetailState>>(`tables/${tableId}/sit`, body);
+        setActiveQqtTable(null);
+        setActiveTable(res.table);
+        updateClockOffset(res.table.serverTime);
+        updateUrlGameAndTable('llk', res.table.id);
+        setEntryNotice(res.notice || null);
+        if (res.notice) pushToast(res.notice, 'warn');
       }
     } catch (err) {
       pushToast(err instanceof Error ? err.message : '入座失败', 'warn');
@@ -417,18 +550,32 @@ export function App() {
     }
   };
 
-  const handleSpectate = async (tableId: number) => {
+  const handleHallSpectate = async (tableId: number) => {
     setBusy(true);
     try {
-      const res = await apiPost<{ ok: boolean; table: TableDetailState }>(
-        `tables/${tableId}/spectate`,
-        {}
-      );
-      setActiveTable(res.table);
-      updateClockOffset(res.table.serverTime);
-      updateUrlTableParam(res.table.id);
-      setEntryNotice(null);
-      pushToast(`已进入 ${res.table.name} 观战席`, 'info');
+      if (activeGame === 'qqt') {
+        const res = await apiPost<{ ok: boolean; table: QqtTableDetailState }>(
+          `qqt/tables/${tableId}/spectate`,
+          {}
+        );
+        setActiveTable(null);
+        setActiveQqtTable(res.table);
+        updateClockOffset(res.table.serverTime);
+        updateUrlGameAndTable('qqt', res.table.id);
+        setEntryNotice(null);
+        pushToast(`已进入红薯堂 ${res.table.name} 观战席`, 'info');
+      } else {
+        const res = await apiPost<{ ok: boolean; table: TableDetailState }>(
+          `tables/${tableId}/spectate`,
+          {}
+        );
+        setActiveQqtTable(null);
+        setActiveTable(res.table);
+        updateClockOffset(res.table.serverTime);
+        updateUrlGameAndTable('llk', res.table.id);
+        setEntryNotice(null);
+        pushToast(`已进入连连看 ${res.table.name} 观战席`, 'info');
+      }
     } catch (err) {
       pushToast(err instanceof Error ? err.message : '进入观战失败', 'warn');
     } finally {
@@ -436,18 +583,25 @@ export function App() {
     }
   };
 
-  const handleQuickJoin = async () => {
+  const handleHallQuickJoin = async () => {
     setBusy(true);
     try {
-      const res = await apiPost<SitResponse>('tables/quick-join', {});
-      setActiveTable(res.table);
-      updateClockOffset(res.table.serverTime);
-      updateUrlTableParam(res.table.id);
-      if (res.notice) {
-        setEntryNotice(res.notice);
-        pushToast(res.notice, 'warn');
+      if (activeGame === 'qqt') {
+        const res = await apiPost<SitResponse<QqtTableDetailState>>('qqt/tables/quick-join', {});
+        setActiveTable(null);
+        setActiveQqtTable(res.table);
+        updateClockOffset(res.table.serverTime);
+        updateUrlGameAndTable('qqt', res.table.id);
+        setEntryNotice(res.notice || null);
+        if (res.notice) pushToast(res.notice, 'warn');
       } else {
-        setEntryNotice(null);
+        const res = await apiPost<SitResponse<TableDetailState>>('tables/quick-join', {});
+        setActiveQqtTable(null);
+        setActiveTable(res.table);
+        updateClockOffset(res.table.serverTime);
+        updateUrlGameAndTable('llk', res.table.id);
+        setEntryNotice(res.notice || null);
+        if (res.notice) pushToast(res.notice, 'warn');
       }
     } catch (err) {
       pushToast(err instanceof Error ? err.message : '快速入座失败', 'warn');
@@ -456,17 +610,16 @@ export function App() {
     }
   };
 
+  /* ==================== 连连看房间操作 ==================== */
   const handleLeaveRoom = async () => {
     if (!activeTable) return;
     const leavingId = activeTable.id;
     try {
       await apiPost(`tables/${leavingId}/leave`, {});
-    } catch {
-      // ignore
-    }
+    } catch {}
     setActiveTable(null);
     setEntryNotice(null);
-    updateUrlTableParam(null);
+    updateUrlGameAndTable('llk', null);
     refreshLeaderboard();
   };
 
@@ -556,6 +709,139 @@ export function App() {
     }
   };
 
+  /* ==================== 红薯堂房间操作 ==================== */
+  const handleLeaveQqtRoom = async () => {
+    if (!activeQqtTable) return;
+    const leavingId = activeQqtTable.id;
+    try {
+      await apiPost(`qqt/tables/${leavingId}/leave`, {});
+    } catch {}
+    setActiveQqtTable(null);
+    setEntryNotice(null);
+    updateUrlGameAndTable('qqt', null);
+    refreshLeaderboard();
+  };
+
+  const handleQqtSitSeat = async (seatIdx: number | null) => {
+    if (!activeQqtTable) return;
+    try {
+      const body = seatIdx != null ? { seatIndex: seatIdx } : {};
+      const res = await apiPost<SitResponse<QqtTableDetailState>>(
+        `qqt/tables/${activeQqtTable.id}/sit`,
+        body
+      );
+      setActiveQqtTable(res.table);
+      updateClockOffset(res.table.serverTime);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '入座失败', 'warn');
+    }
+  };
+
+  const handleQqtToggleReady = async (explicitReady?: boolean) => {
+    if (!activeQqtTable) return;
+    try {
+      const body = typeof explicitReady === 'boolean' ? { ready: explicitReady } : {};
+      const res = await apiPost<{ ok: boolean; table: QqtTableDetailState }>(
+        `qqt/tables/${activeQqtTable.id}/ready`,
+        body
+      );
+      setActiveQqtTable(res.table);
+      updateClockOffset(res.table.serverTime);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '准备切换失败', 'warn');
+    }
+  };
+
+  const handleQqtSelectMap = async (mapId: string) => {
+    if (!activeQqtTable) return;
+    try {
+      const res = await apiPost<{ ok: boolean; table: QqtTableDetailState }>(
+        `qqt/tables/${activeQqtTable.id}/map`,
+        { mapId }
+      );
+      setActiveQqtTable(res.table);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '切换地图失败', 'warn');
+    }
+  };
+
+  const handleQqtAddBot = async (seatIdx: number | null) => {
+    if (!activeQqtTable) return;
+    try {
+      const body = seatIdx != null ? { seatIndex: seatIdx } : {};
+      const res = await apiPost<{ ok: boolean; table: QqtTableDetailState }>(
+        `qqt/tables/${activeQqtTable.id}/bot/add`,
+        body
+      );
+      setActiveQqtTable(res.table);
+      pushToast('已添加智能 AI 糖泡陪练', 'success');
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '添加AI失败', 'warn');
+    }
+  };
+
+  const handleQqtRemoveBot = async (seatIdx: number) => {
+    if (!activeQqtTable) return;
+    try {
+      const res = await apiPost<{ ok: boolean; table: QqtTableDetailState }>(
+        `qqt/tables/${activeQqtTable.id}/bot/remove`,
+        { seatIndex: seatIdx }
+      );
+      setActiveQqtTable(res.table);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '移除AI失败', 'warn');
+    }
+  };
+
+  const handleQqtSendInput = useCallback(
+    (
+      payload: {
+        dir?: QqtDirection | null;
+        x?: number;
+        y?: number;
+        placeBomb?: boolean;
+        useNeedle?: boolean;
+      },
+      preferWs = true
+    ) => {
+      const tId = activeQqtTableIdRef.current;
+      if (tId == null) return;
+      const ws = wsRef.current;
+      if (preferWs && ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'qqt_input', tableId: tId, ...payload }));
+        return;
+      }
+      apiPost<{ ok: boolean; table?: QqtTableDetailState }>(
+        `qqt/tables/${tId}/input`,
+        payload as Record<string, unknown>
+      )
+        .then((res) => {
+          if (res.table) {
+            applyQqtTableSnapshot(res.table);
+            updateClockOffset(res.table.serverTime);
+          }
+        })
+        .catch(() => {});
+    },
+    [applyQqtTableSnapshot, updateClockOffset]
+  );
+
+  const handleQqtSendChat = async (text: string) => {
+    if (!activeQqtTable) return;
+    try {
+      const res = await apiPost<{ ok: boolean; table?: QqtTableDetailState }>(
+        `qqt/tables/${activeQqtTable.id}/chat`,
+        { text }
+      );
+      if (res.table) {
+        setActiveQqtTable(res.table);
+        updateClockOffset(res.table.serverTime);
+      }
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : '发送对话失败', 'warn');
+    }
+  };
+
   const handleSendLobbyChat = async (text: string) => {
     try {
       const res = await apiPost<{ ok: boolean; lobby?: LobbyState }>('lobby/chat', { text });
@@ -580,14 +866,14 @@ export function App() {
       <div className="loading-screen">
         <div className="loading-card">
           <RefreshCw size={28} className="spin-icon" />
-          <h2>正在进入 红薯游戏大厅 · 欢乐连连看...</h2>
-          <p>正在同步牌桌大厅与玩家战绩档案</p>
+          <h2>正在进入 红薯游戏大厅...</h2>
+          <p>正在加载《欢乐连连看》与《红薯堂》联机大厅</p>
         </div>
       </div>
     );
   }
 
-  if (authError || !me || !lobby) {
+  if (authError || !me || !lobby || !qqtLobby) {
     return (
       <div className="loading-screen">
         <div className="loading-card is-error">
@@ -605,9 +891,11 @@ export function App() {
     );
   }
 
+  const inAnyRoom = Boolean(activeTable || activeQqtTable);
+
   return (
-    <div className={`app-shell ${activeTable ? 'is-room-mode' : ''}`}>
-      {!activeTable && (
+    <div className={`app-shell ${inAnyRoom ? 'is-room-mode' : ''}`}>
+      {!inAnyRoom && (
         <header className="qq-navbar">
           <div className="qq-brand">
             <div className="qq-logo-box">
@@ -615,10 +903,10 @@ export function App() {
             </div>
             <div className="qq-brand-text">
               <h1>
-                <span className="hide-xs">红薯游戏大厅 · 欢乐连连看</span>
+                <span className="hide-xs">红薯游戏大厅</span>
                 <span className="show-xs">红薯大厅</span>
               </h1>
-              <span className="qq-brand-sub">红薯游戏大厅经典联机对战版</span>
+              <span className="qq-brand-sub">欢乐连连看 &amp; 红薯堂 · 多人实时联机</span>
             </div>
           </div>
 
@@ -658,7 +946,6 @@ export function App() {
               onClick={toggleSound}
               className="nav-icon-btn"
               aria-label={muted ? '开启音效' : '关闭音效'}
-              title={muted ? '当前已静音，点击开启音效' : '点击静音'}
             >
               {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
             </button>
@@ -668,7 +955,6 @@ export function App() {
               onClick={() => setShowGuide(true)}
               className="nav-icon-btn"
               aria-label="玩法与等级说明"
-              title="玩法规则与等级头衔表"
             >
               <HelpCircle size={18} />
             </button>
@@ -676,8 +962,35 @@ export function App() {
         </header>
       )}
 
-      <main className={`app-main ${activeTable ? 'is-room-mode' : ''}`}>
-        {activeTable ? (
+      <main className={`app-main ${inAnyRoom ? 'is-room-mode' : ''}`}>
+        {activeQqtTable ? (
+          <QqtRoomView
+            me={me}
+            table={activeQqtTable}
+            maps={qqtLobby.maps}
+            serverClockOffset={serverClockOffset}
+            entryNotice={entryNotice}
+            muted={muted}
+            wsConnected={wsConnected}
+            onToggleSound={toggleSound}
+            onOpenGuide={() => setShowGuide(true)}
+            onEditNickname={() => {
+              setNicknameDraft(me.name);
+              setIsFirstEntry(false);
+              setShowNicknameModal(true);
+            }}
+            onDismissNotice={() => setEntryNotice(null)}
+            onLeave={handleLeaveQqtRoom}
+            onSitSeat={handleQqtSitSeat}
+            onToggleReady={handleQqtToggleReady}
+            onSelectMap={handleQqtSelectMap}
+            onAddBot={handleQqtAddBot}
+            onRemoveBot={handleQqtRemoveBot}
+            onSendInput={handleQqtSendInput}
+            onSendChat={handleQqtSendChat}
+            onToast={pushToast}
+          />
+        ) : activeTable ? (
           <RoomView
             me={me}
             table={activeTable}
@@ -695,7 +1008,7 @@ export function App() {
             }}
             onDismissNotice={() => setEntryNotice(null)}
             onLeave={handleLeaveRoom}
-            onSitSeat={(seatIdx) => handleSitSeat(activeTable.id, seatIdx)}
+            onSitSeat={(seatIdx) => handleHallSitSeat(activeTable.id, seatIdx)}
             onToggleReady={handleToggleReady}
             onSelectMap={handleSelectMap}
             onMatchPair={handleMatchPair}
@@ -706,13 +1019,16 @@ export function App() {
           />
         ) : (
           <LobbyView
+            activeGame={activeGame}
+            onSelectGame={handleSelectGameChannel}
             me={me}
             lobby={lobby}
+            qqtLobby={qqtLobby}
             leaderboard={leaderboard}
             busy={busy}
-            onSitSeat={handleSitSeat}
-            onSpectate={handleSpectate}
-            onQuickJoin={handleQuickJoin}
+            onSitSeat={handleHallSitSeat}
+            onSpectate={handleHallSpectate}
+            onQuickJoin={handleHallQuickJoin}
             onSendLobbyChat={handleSendLobbyChat}
             onToast={pushToast}
           />
@@ -729,7 +1045,6 @@ export function App() {
         </div>
       )}
 
-      {/* 公网玩家昵称入场 / 改名弹窗 */}
       {showNicknameModal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="设置玩家昵称">
           <div className="nickname-modal">
@@ -749,8 +1064,8 @@ export function App() {
             <form className="nickname-modal-body" onSubmit={handleSaveNickname}>
               <p className="nickname-tip">
                 {isFirstEntry
-                  ? '取一个响亮的游戏昵称即可开玩！系统已为你生成专属浏览器存档凭证，获胜积分与等级自动永久保存。'
-                  : '修改昵称后，您现有的积分、胜场与等级头衔将完整保留。'}
+                  ? '取一个响亮的游戏昵称即可畅玩《欢乐连连看》与《红薯堂》！获胜积分与大厅等级自动永久保存。'
+                  : '修改昵称后，您现有的积分、胜场与大厅等级头衔将完整保留。'}
               </p>
               <div className="nickname-input-group">
                 <label htmlFor="player-nickname-input" className="sr-only">
@@ -769,7 +1084,6 @@ export function App() {
                   type="button"
                   onClick={() => setNicknameDraft(pickRandomNickname())}
                   className="btn-arcade btn-outline"
-                  title="随机生成一个趣味昵称"
                 >
                   <Dices size={16} />
                   <span>随机</span>
@@ -777,9 +1091,9 @@ export function App() {
               </div>
               <button type="submit" disabled={busy} className="btn-arcade btn-primary btn-enter-hall">
                 {isFirstEntry
-                  ? pendingUrlTableRef.current
-                    ? `进入 ${String(pendingUrlTableRef.current).padStart(2, '0')} 号桌`
-                    : '立即进入游戏大厅'
+                  ? pendingUrlTargetRef.current
+                    ? `进入 ${String(pendingUrlTargetRef.current.tableId).padStart(2, '0')} 号桌`
+                    : '立即进入红薯游戏大厅'
                   : '保存新昵称'}
               </button>
             </form>
@@ -791,7 +1105,7 @@ export function App() {
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="规则与等级表">
           <div className="guide-modal">
             <div className="guide-modal-head">
-              <h2>连连看规则与等级晋升表</h2>
+              <h2>红薯游戏大厅 · 玩法规则与等级晋升表</h2>
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
@@ -803,30 +1117,39 @@ export function App() {
             </div>
             <div className="guide-modal-body">
               <section>
-                <h3>核心对战规则</h3>
+                <h3>《红薯堂》（致敬经典 QQ堂）核心玩法</h3>
                 <ul>
                   <li>
-                    <strong>入座与开局：</strong>大厅共 12 张经典圆桌，每桌最多 6 人。在座全部玩家点击【准备】即刻开局（1~6人均可开局）。
+                    <strong>走位与放糖泡：</strong>电脑端用 <code>方向键</code> 或 <code>WASD</code> 移动，<code>空格键</code> 放置糖泡，<code>1</code> 或 <code>E</code> 使用救命针；手机端内置左侧十字方向键与右侧放泡大按钮。
                   </li>
                   <li>
-                    <strong>URL 直达与满桌观战：</strong>通过链接参数 <code>?table=桌号</code> 可直接进入指定牌桌；若牌桌已满（6/6）或正在激战中，系统会提示不可加入并自动进入<strong>实时观战席</strong>。
+                    <strong>困泡与踩破击败：</strong>被糖泡十字水柱炸中不会直接出局，而是会<strong>困在巨型晃动糖泡里 4.5 秒</strong>！对手走过来碰触即可<strong>直接踩破糖泡完成击败</strong>；若持有<strong>救命针</strong>，可一键戳破糖泡极限自救！
                   </li>
                   <li>
-                    <strong>两折消除：</strong>点击两个相同图案的方块，若它们之间的连线拐弯不超过 2 次（最多 3 条直线段，可绕行棋盘外侧边缘）即可消除。
+                    <strong>炸箱发育神装：</strong>炸碎包子笼与礼盒随机掉落 <strong>糖泡(+数量)、药水(+威力)、溜冰鞋(+移速)、紫魔药水(满威力)、救命针、无敌护盾</strong>。
                   </li>
                   <li>
-                    <strong>60秒生死倒计时：</strong>开局倒计时 60 秒，每次成功消除一对（含炸弹消除）自动重置回 60 秒；若连续 60 秒未消除任何一对则直接判负淘汰！
-                  </li>
-                  <li>
-                    <strong>道具系统：</strong>每局开始自动赠送 <strong>2 个炸弹</strong>（快捷键 1，直接炸除一对并重置 60 秒）与 <strong>1 个乱序</strong>（快捷键 2，重新随机排列剩余方块）。
+                    <strong>真人联机 &amp; AI陪练：</strong>支持 2~6 人真人联机，也可在房间一键添加智能 AI 机器人陪练；单人直接点击【准备】也会自动召唤 2 名 AI 对手即刻开局。
                   </li>
                 </ul>
               </section>
 
               <section>
-                <h3>积分与等级头衔表</h3>
+                <h3>《欢乐连连看》核心玩法</h3>
+                <ul>
+                  <li>
+                    <strong>两折消除 &amp; 60秒生死时速：</strong>连接拐弯不超过 2 次的相同图案即可消除并重置 60 秒倒计时；连续 60 秒未消除一对直接超时淘汰。
+                  </li>
+                  <li>
+                    <strong>开局赠送道具：</strong>每局自动发放 <strong>2 个炸弹</strong>（键 1，直接炸除一对）与 <strong>1 个乱序</strong>（键 2，重排剩余方块）。
+                  </li>
+                </ul>
+              </section>
+
+              <section>
+                <h3>全大厅互通积分与等级头衔表</h3>
                 <p className="guide-sub">
-                  多人局获胜奖励 <strong>100 基础分 + 对手人数/连击/极速奖励</strong>；单人局通关奖励 <strong>60 基础分 + 连击/极速奖励</strong>。
+                  两款游戏共享同一套红薯游戏大厅积分与段位档案，获胜及击败对手均可赢取积分晋升头衔！
                 </p>
                 <div className="levels-grid">
                   {lobby.levels.map((lv) => (

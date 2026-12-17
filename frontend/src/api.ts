@@ -109,8 +109,13 @@ export function buildWsUrl(): string {
   return u.toString();
 }
 
-export function buildTableShareUrl(tableId: number): string {
+export function buildTableShareUrl(tableId: number, game: 'llk' | 'qqt' = 'llk'): string {
   const url = new URL(window.location.href);
+  if (game === 'qqt') {
+    url.searchParams.set('game', 'qqt');
+  } else {
+    url.searchParams.delete('game');
+  }
   url.searchParams.set('table', String(tableId));
   url.searchParams.delete('as');
   return url.toString();

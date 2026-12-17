@@ -1,3 +1,5 @@
+export type GameKind = 'llk' | 'qqt';
+
 export interface UserProfile {
   userId: string;
   email: string;
@@ -47,10 +49,12 @@ export interface SeatInfo {
   badgeColor: string;
   wins?: number;
   ready: boolean;
+  isBot?: boolean;
 }
 
 export interface LobbyTableSummary {
   id: number;
+  gameType?: GameKind;
   name: string;
   status: 'waiting' | 'playing';
   mapId: string;
@@ -211,6 +215,157 @@ export interface TableDetailState {
   chats?: ChatMessage[];
   game: ActiveGameView | null;
   lastResult: MatchResultSummary | null;
+}
+
+/* ==================== 游戏 2：红薯堂（致敬经典 QQ堂）类型定义 ==================== */
+export type QqtDirection = 'up' | 'down' | 'left' | 'right';
+export type QqtItemType = 'bubble' | 'power' | 'speed' | 'maxpower' | 'needle' | 'shield';
+
+export interface QqtMapDef {
+  id: string;
+  name: string;
+  theme: string;
+  category: 'easy' | 'medium' | 'hard';
+  difficulty: string;
+  description: string;
+  rows: number;
+  cols: number;
+  softBlocks: number;
+  layout: number[][];
+}
+
+export interface QqtLobbyState {
+  serverTime: number;
+  version: number;
+  maps: QqtMapDef[];
+  levels: LevelDef[];
+  tables: LobbyTableSummary[];
+}
+
+export interface QqtBubbleView {
+  id: number;
+  r: number;
+  c: number;
+  ownerId: string;
+  color: string;
+  power: number;
+  explodeAt: number;
+  passIds: string[];
+}
+
+export interface QqtFlameView {
+  r: number;
+  c: number;
+  color: string;
+  expiresAt: number;
+}
+
+export interface QqtItemView {
+  id: number;
+  r: number;
+  c: number;
+  type: QqtItemType;
+  spawnedAt: number;
+}
+
+export interface QqtPlayerView {
+  userId: string;
+  name: string;
+  level: number;
+  title: string;
+  badgeColor: string;
+  roleColor: string;
+  seatIndex: number;
+  isBot: boolean;
+  x: number;
+  y: number;
+  dir: QqtDirection | null;
+  facing: QqtDirection;
+  state: 'normal' | 'trapped' | 'dead';
+  trappedUntil: number;
+  eliminatedReason: string | null;
+  maxBubbles: number;
+  activeBubbles: number;
+  power: number;
+  speedLevel: number;
+  needles: number;
+  shieldUntil: number;
+  kos: number;
+}
+
+export interface QqtActiveGameView {
+  matchUid: string;
+  mapId: string;
+  mapName: string;
+  theme: string;
+  rows: number;
+  cols: number;
+  startedAt: number;
+  endsAt: number;
+  participantCount: number;
+  grid: number[][];
+  bubbles: QqtBubbleView[];
+  flames: QqtFlameView[];
+  items: QqtItemView[];
+  players: Record<string, QqtPlayerView>;
+}
+
+export interface QqtStandingEntry {
+  rank: number;
+  userId: string;
+  name: string;
+  seatIndex: number;
+  isBot: boolean;
+  isWinner: boolean;
+  status: 'won' | 'eliminated' | 'finished';
+  eliminatedReason: string | null;
+  kos: number;
+  blocksBroken: number;
+  itemsPicked: number;
+  pointsEarned: number;
+  totalPoints: number;
+  prevLevel: number;
+  newLevel: number;
+  newTitle: string;
+  badgeColor: string;
+  leveledUp: boolean;
+}
+
+export interface QqtMatchResultSummary {
+  matchUid: string;
+  finishedAt: number;
+  durationSec: number;
+  mapId: string;
+  mapName: string;
+  reason: string;
+  winnerUserId: string | null;
+  winnerName: string | null;
+  standings: QqtStandingEntry[];
+}
+
+export interface QqtTableDetailState {
+  serverTime: number;
+  id: number;
+  gameType: 'qqt';
+  name: string;
+  status: 'waiting' | 'playing';
+  version: number;
+  mapId: string;
+  mapName: string;
+  mapTheme: string;
+  mapDifficulty: string;
+  mapDescription: string;
+  seatedCount: number;
+  maxSeats: number;
+  isFull: boolean;
+  myRole: 'player' | 'spectator' | 'visitor';
+  mySeatIndex: number;
+  seats: (SeatInfo | null)[];
+  spectators: SpectatorInfo[];
+  logs: TableLogEntry[];
+  chats?: ChatMessage[];
+  game: QqtActiveGameView | null;
+  lastResult: QqtMatchResultSummary | null;
 }
 
 export interface LeaderboardEntry extends UserProfile {

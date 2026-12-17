@@ -138,6 +138,59 @@ class SoundEngine {
       this.playTone(f, 0.24, 'sawtooth', 0.09, idx * 0.12);
     });
   }
+
+  /* ==================== 红薯堂（QQ堂风格）专属合成音效 ==================== */
+  playPlaceBubble() {
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.exponentialRampToValueAtTime(560, now + 0.09);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  }
+
+  playBubbleExplode() {
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.24);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.27);
+    this.playTone(520, 0.09, 'sine', 0.1, 0.02);
+  }
+
+  playPickupItem() {
+    this.playTone(659.25, 0.08, 'sine', 0.14, 0);
+    this.playTone(880, 0.09, 'sine', 0.14, 0.05);
+    this.playTone(1174.66, 0.12, 'triangle', 0.13, 0.1);
+  }
+
+  playTrapped() {
+    this.playTone(440, 0.11, 'sine', 0.15, 0);
+    this.playTone(330, 0.16, 'sine', 0.14, 0.08);
+  }
+
+  playPopKo() {
+    this.playTone(587.33, 0.08, 'triangle', 0.16, 0);
+    this.playTone(880, 0.11, 'triangle', 0.17, 0.05);
+    this.playTone(1318.5, 0.18, 'sine', 0.16, 0.1);
+  }
 }
 
 export const sound = new SoundEngine();

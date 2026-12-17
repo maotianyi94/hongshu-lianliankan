@@ -13,7 +13,7 @@ const LEVELS = [
   { level: 7, title: '电光石火', minPoints: 1400, badgeColor: '#EC4899' },
   { level: 8, title: '一代宗师', minPoints: 1900, badgeColor: '#F59E0B' },
   { level: 9, title: '独孤求败', minPoints: 2500, badgeColor: '#EF4444' },
-  { level: 10, title: '连连看之神', minPoints: 3200, badgeColor: '#DC2626' },
+  { level: 10, title: '红薯游戏之神', minPoints: 3200, badgeColor: '#DC2626' },
 ];
 
 function computeLevelInfo(points) {

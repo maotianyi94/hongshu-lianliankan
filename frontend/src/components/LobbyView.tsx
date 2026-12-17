@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  Bomb,
   Check,
   Crown,
   Eye,
   Flame,
+  Grid,
   Link2,
+  MessageCircle,
   Play,
   Send,
   Sparkles,
@@ -12,21 +15,25 @@ import {
   Trophy,
   UserPlus,
   Users,
-  MessageCircle,
 } from 'lucide-react';
 import {
   DEFAULT_QUICK_PHRASES,
+  GameKind,
   LeaderboardEntry,
   LobbyState,
   LobbyTableSummary,
+  QqtLobbyState,
   SeatInfo,
   UserProfile,
 } from '../types';
 import { buildTableShareUrl } from '../api';
 
 interface LobbyViewProps {
+  activeGame: GameKind;
+  onSelectGame: (game: GameKind) => void;
   me: UserProfile;
   lobby: LobbyState;
+  qqtLobby: QqtLobbyState;
   leaderboard: LeaderboardEntry[];
   busy: boolean;
   onSitSeat: (tableId: number, seatIndex: number | null) => void;
@@ -101,8 +108,11 @@ const RoundSeatSlot: React.FC<{
 };
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
+  activeGame,
+  onSelectGame,
   me,
   lobby,
+  qqtLobby,
   leaderboard,
   busy,
   onSitSeat,
@@ -117,6 +127,18 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const [mobileTab, setMobileTab] = useState<'tables' | 'chat' | 'rank'>('tables');
   const lobbyChatBoxRef = React.useRef<HTMLDivElement | null>(null);
   const lobbyChats = lobby.chats || [];
+
+  const isQqt = activeGame === 'qqt';
+  const currentTables = isQqt ? qqtLobby.tables : lobby.tables;
+
+  const llkSeatedTotal = useMemo(
+    () => lobby.tables.reduce((acc, t) => acc + t.seatedCount, 0),
+    [lobby.tables]
+  );
+  const qqtSeatedTotal = useMemo(
+    () => qqtLobby.tables.reduce((acc, t) => acc + t.seatedCount, 0),
+    [qqtLobby.tables]
+  );
 
   React.useEffect(() => {
     const el = lobbyChatBoxRef.current;
@@ -133,7 +155,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     setLobbyChatText('');
   };
 
-  const filteredTables = lobby.tables.filter((t) => {
+  const filteredTables = currentTables.filter((t) => {
     if (filter === 'waiting') return t.status === 'waiting';
     if (filter === 'playing') return t.status === 'playing';
     return true;
@@ -142,18 +164,21 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const handleJump = (e: React.FormEvent) => {
     e.preventDefault();
     const num = Number(jumpInput.trim());
-    if (!Number.isInteger(num) || num < 1 || num > lobby.tables.length) {
-      onToast(`请输入有效桌号 1 ~ ${lobby.tables.length}`, 'warn');
+    if (!Number.isInteger(num) || num < 1 || num > currentTables.length) {
+      onToast(`请输入有效桌号 1 ~ ${currentTables.length}`, 'warn');
       return;
     }
     onSitSeat(num, null);
   };
 
   const copyTableUrl = async (tableId: number) => {
-    const shareUrl = buildTableShareUrl(tableId);
+    const shareUrl = buildTableShareUrl(tableId, activeGame);
     try {
       await navigator.clipboard.writeText(shareUrl);
-      onToast(`已复制 ${String(tableId).padStart(2, '0')}号桌直达链接！`, 'success');
+      onToast(
+        `已复制【${isQqt ? '红薯堂' : '欢乐连连看'}】${String(tableId).padStart(2, '0')}号桌直达链接！`,
+        'success'
+      );
     } catch {
       onToast(`本桌链接：${shareUrl}`, 'info');
     }
@@ -164,6 +189,52 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   return (
     <div className="hall-layout">
+      {/* 经典红薯游戏大厅 · 顶部双游戏频道目录切换台（跨全栏展示） */}
+      <div className="hall-game-channels" role="tablist" aria-label="选择游戏频道">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeGame === 'llk'}
+          onClick={() => onSelectGame('llk')}
+          className={`game-channel-card is-llk ${activeGame === 'llk' ? 'is-active' : ''}`}
+        >
+          <div className="game-channel-icon icon-llk" aria-hidden="true">
+            <Grid size={24} />
+          </div>
+          <div className="game-channel-info">
+            <div className="game-channel-title-row">
+              <strong>欢乐连连看</strong>
+              <span className="game-channel-pill">
+                {lobby.tables.length} 桌 · {llkSeatedTotal} 人在桌
+              </span>
+            </div>
+            <p>16 张特色水晶地图 · 60秒生死连击 · 炸弹乱序同台竞速</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeGame === 'qqt'}
+          onClick={() => onSelectGame('qqt')}
+          className={`game-channel-card is-qqt ${activeGame === 'qqt' ? 'is-active' : ''}`}
+        >
+          <div className="game-channel-icon icon-qqt" aria-hidden="true">
+            <Bomb size={24} />
+          </div>
+          <div className="game-channel-info">
+            <div className="game-channel-title-row">
+              <strong>红薯堂</strong>
+              <span className="game-new-tag">火爆新游</span>
+              <span className="game-channel-pill">
+                {qqtLobby.tables.length} 桌 · {qqtSeatedTotal} 人在桌
+              </span>
+            </div>
+            <p>经典 QQ堂 糖泡大乱斗 · 炸箱捡药水溜冰鞋 · 困泡踩破 &amp; AI陪练</p>
+          </div>
+        </button>
+      </div>
+
       {/* 移动端专属顶部分栏切换器（桌面端自动隐藏，双栏并排展示） */}
       <div className="mobile-section-tabs" role="tablist" aria-label="大厅视图切换">
         <button
@@ -172,7 +243,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           className={`mobile-seg-btn ${mobileTab === 'tables' ? 'is-active' : ''}`}
         >
           <Swords size={15} />
-          <span>圆桌大厅 ({lobby.tables.length})</span>
+          <span>{isQqt ? '红薯堂圆桌' : '连连看圆桌'}</span>
         </button>
         <button
           type="button"
@@ -194,7 +265,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
       {/* 左侧主大厅 6 人圆桌区 */}
       <section className={`hall-main ${mobileTab !== 'tables' ? 'is-mobile-hidden' : ''}`}>
-        <div className="hall-toolbar">
+        <div className={`hall-toolbar ${isQqt ? 'is-qqt-toolbar' : ''}`}>
           <div className="hall-toolbar-left">
             <button
               type="button"
@@ -203,7 +274,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               className="btn-arcade btn-primary"
             >
               <Play size={17} />
-              <span>快速入座</span>
+              <span>{isQqt ? '快速进入红薯堂' : '快速入座连连看'}</span>
             </button>
 
             <div className="hall-filter-group" role="tablist" aria-label="牌桌筛选">
@@ -212,21 +283,21 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 onClick={() => setFilter('all')}
                 className={`filter-pill ${filter === 'all' ? 'is-active' : ''}`}
               >
-                全部 ({lobby.tables.length})
+                全部 ({currentTables.length})
               </button>
               <button
                 type="button"
                 onClick={() => setFilter('waiting')}
                 className={`filter-pill ${filter === 'waiting' ? 'is-active' : ''}`}
               >
-                等待中 ({lobby.tables.filter((t) => t.status === 'waiting').length})
+                等待中 ({currentTables.filter((t) => t.status === 'waiting').length})
               </button>
               <button
                 type="button"
                 onClick={() => setFilter('playing')}
                 className={`filter-pill ${filter === 'playing' ? 'is-active' : ''}`}
               >
-                激战中 ({lobby.tables.filter((t) => t.status === 'playing').length})
+                激战中 ({currentTables.filter((t) => t.status === 'playing').length})
               </button>
             </div>
           </div>
@@ -239,7 +310,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               id="jump-table-input"
               type="number"
               min={1}
-              max={lobby.tables.length}
+              max={currentTables.length}
               placeholder="输入桌号 1-12"
               value={jumpInput}
               onChange={(e) => setJumpInput(e.target.value)}
@@ -257,10 +328,15 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             const isLockedOrFull = table.isFull || table.status === 'playing';
             return (
               <article
-                key={table.id}
-                className={`table-card ${table.status === 'playing' ? 'is-playing' : ''} ${
-                  table.isFull ? 'is-full' : ''
-                }`}
+                key={`${activeGame}-${table.id}`}
+                className={[
+                  'table-card',
+                  isQqt ? 'is-qqt-card' : '',
+                  table.status === 'playing' ? 'is-playing' : '',
+                  table.isFull ? 'is-full' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
               >
                 <header className="table-card-header">
                   <div className="table-title-wrap">
@@ -293,8 +369,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 </header>
 
                 {/* 经典 QQ 游戏大厅 6 座环绕圆桌 */}
-                <div className="qq-round-arena">
-                  {/* 装饰连线底座 SVG */}
+                <div className={`qq-round-arena ${isQqt ? 'is-qqt-arena' : ''}`}>
                   <svg
                     className="qq-round-spokes"
                     viewBox="0 0 320 264"
@@ -307,27 +382,54 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       rx="108"
                       ry="90"
                       fill="none"
-                      stroke="#BFDBFE"
+                      stroke={isQqt ? '#FECDD3' : '#BFDBFE'}
                       strokeWidth="1.8"
                       strokeDasharray="5 5"
                     />
-                    <line x1="160" y1="41" x2="160" y2="223" stroke="#DBEAFE" strokeWidth="2" />
-                    <line x1="53" y1="86" x2="267" y2="178" stroke="#DBEAFE" strokeWidth="2" />
-                    <line x1="267" y1="86" x2="53" y2="178" stroke="#DBEAFE" strokeWidth="2" />
+                    <line
+                      x1="160"
+                      y1="41"
+                      x2="160"
+                      y2="223"
+                      stroke={isQqt ? '#FFE4E6' : '#DBEAFE'}
+                      strokeWidth="2"
+                    />
+                    <line
+                      x1="53"
+                      y1="86"
+                      x2="267"
+                      y2="178"
+                      stroke={isQqt ? '#FFE4E6' : '#DBEAFE'}
+                      strokeWidth="2"
+                    />
+                    <line
+                      x1="267"
+                      y1="86"
+                      x2="53"
+                      y2="178"
+                      stroke={isQqt ? '#FFE4E6' : '#DBEAFE'}
+                      strokeWidth="2"
+                    />
                   </svg>
 
                   {/* 中央立体圆桌桌面 */}
                   <div
-                    className={`qq-round-disc ${
+                    className={`qq-round-disc ${isQqt ? 'is-qqt-disc' : ''} ${
                       table.status === 'playing' ? 'is-playing' : ''
                     }`}
                   >
                     <div className="qq-round-disc-inner">
-                      <Swords size={18} className="qq-table-icon" />
+                      {isQqt ? (
+                        <Bomb size={18} className="qq-table-icon" />
+                      ) : (
+                        <Swords size={18} className="qq-table-icon" />
+                      )}
                       <strong className="qq-disc-map">{table.mapName}</strong>
                       <span className="qq-disc-meta">
                         {table.status === 'playing'
                           ? '激战对局中'
+                          : isQqt
+                          ? `糖泡战 · ${table.seatedCount}/${table.maxSeats}人`
                           : `${table.totalPairs}对 · ${table.seatedCount}/${table.maxSeats}人`}
                       </span>
                     </div>
@@ -352,7 +454,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       type="button"
                       disabled={busy}
                       onClick={() => onSitSeat(table.id, null)}
-                      className="table-btn table-btn-join"
+                      className={`table-btn table-btn-join ${isQqt ? 'is-qqt-join' : ''}`}
                     >
                       <Users size={14} />
                       <span>入座参战</span>
@@ -435,27 +537,52 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </div>
             <div className="stat-box">
               <span className="stat-val">{me.bestCombo}</span>
-              <span className="stat-lbl">最高连击</span>
+              <span className="stat-lbl">最高连击/击败</span>
             </div>
             <div className="stat-box">
               <span className="stat-val">
                 {me.fastestWinSec != null ? `${me.fastestWinSec}s` : '--'}
               </span>
-              <span className="stat-lbl">最快清盘</span>
+              <span className="stat-lbl">最快获胜</span>
             </div>
           </div>
 
           <div className="rules-mini-card">
             <div className="rules-mini-title">
               <Sparkles size={15} />
-              <span>大厅玩法速览</span>
+              <span>{isQqt ? '红薯堂（QQ堂）玩法速览' : '欢乐连连看玩法速览'}</span>
             </div>
-            <ul className="rules-mini-list">
-              <li>圆桌最多 <strong>6人同台</strong>，在座全部准备即开局（1~6人）</li>
-              <li>内置 <strong>{lobby.maps.length} 张特色地图</strong>，支持一键随机抽图</li>
-              <li>开局自动赠送 <strong>2个炸弹 + 1个乱序</strong> 道具</li>
-              <li><strong>60秒倒计时</strong>内必须消除一对，获胜赢积分升级</li>
-            </ul>
+            {isQqt ? (
+              <ul className="rules-mini-list">
+                <li>
+                  <strong>操作：</strong>方向键/WASD 走位，<strong>空格键</strong>放糖泡，<strong>1/E</strong> 用救命针自救（手机带虚拟摇杆）
+                </li>
+                <li>
+                  <strong>困泡与踩破：</strong>被糖浆波及会困在巨型糖泡里，<strong>对手走过去碰触即可踩破击败</strong>！
+                </li>
+                <li>
+                  <strong>经典道具：</strong>炸碎包子笼/礼盒随机掉落 <strong>糖泡(+数量)、药水(+威力)、溜冰鞋(+移速)、紫药水、救命针</strong>
+                </li>
+                <li>
+                  <strong>联机与AI：</strong>支持 2~6 人真人联机，也可一键添加 <strong>AI机器人陪练</strong>，单人准备即刻开战！
+                </li>
+              </ul>
+            ) : (
+              <ul className="rules-mini-list">
+                <li>
+                  圆桌最多 <strong>6人同台</strong>，在座全部准备即开局（1~6人）
+                </li>
+                <li>
+                  内置 <strong>{lobby.maps.length} 张特色地图</strong>，支持一键随机抽图
+                </li>
+                <li>
+                  开局自动赠送 <strong>2个炸弹 + 1个乱序</strong> 道具
+                </li>
+                <li>
+                  <strong>60秒倒计时</strong>内必须消除一对，获胜赢积分升级
+                </li>
+              </ul>
+            )}
           </div>
         </div>
 
@@ -529,7 +656,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         <div className={`leaderboard-card ${mobileTab === 'chat' ? 'is-mobile-hidden' : ''}`}>
           <div className="leaderboard-header">
             <Trophy size={18} className="trophy-icon" />
-            <h3>连连看积分风云榜</h3>
+            <h3>红薯大厅积分风云榜</h3>
           </div>
           {leaderboard.length === 0 ? (
             <p className="leaderboard-empty">虚位以待，快去赢下第一局登上榜首！</p>

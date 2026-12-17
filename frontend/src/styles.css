@@ -5190,6 +5190,7 @@ input {
   .qq-ready-map-btns {
     width: 100%;
     flex-direction: row;
+    flex-wrap: wrap;
   }
 
   .qq-console-btn {
@@ -5305,5 +5306,510 @@ input {
     padding: 5px 4px;
     font-size: 11.5px;
     text-align: center;
+  }
+}
+
+/* ==========================================================================
+   红薯游戏大厅双频道切换台（欢乐连连看 & 红薯堂）与红薯堂专属竞技样式
+   ========================================================================== */
+
+.hall-game-channels {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.game-channel-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: #FFFFFF;
+  border: 3px solid #CBD5E1;
+  box-shadow: 0 5px 0 #CBD5E1;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 130ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.game-channel-card:hover {
+  transform: translateY(-1px);
+}
+
+.game-channel-card.is-llk.is-active {
+  background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+  border-color: #2563EB;
+  box-shadow: 0 5px 0 #1D4ED8, 0 10px 22px rgba(37, 99, 235, 0.16);
+}
+
+.game-channel-card.is-qqt.is-active {
+  background: linear-gradient(135deg, #FFF1F2 0%, #FFE4E6 100%);
+  border-color: #E11D48;
+  box-shadow: 0 5px 0 #BE123C, 0 10px 22px rgba(225, 29, 72, 0.16);
+}
+
+.game-channel-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.game-channel-icon.icon-llk {
+  background: linear-gradient(145deg, #3B82F6 0%, #1D4ED8 100%);
+  box-shadow: 0 4px 0 #1E3A8A;
+}
+
+.game-channel-icon.icon-qqt {
+  background: linear-gradient(145deg, #FB7185 0%, #E11D48 100%);
+  box-shadow: 0 4px 0 #9F1239;
+}
+
+.game-channel-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.game-channel-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.game-channel-title-row strong {
+  font-size: 18px;
+  font-weight: 900;
+  color: #0F172A;
+}
+
+.game-new-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F59E0B 0%, #E11D48 100%);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.game-channel-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.game-channel-info p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #475569;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* 大厅红薯堂圆桌暖糖果视觉主题 */
+.hall-toolbar.is-qqt-toolbar {
+  border-color: #FECDD3;
+}
+
+.table-card.is-qqt-card {
+  border-color: #FECDD3;
+  box-shadow: 0 6px 0 #FDA4AF, 0 10px 22px rgba(190, 18, 60, 0.08);
+}
+
+.table-card.is-qqt-card .table-number-badge {
+  background: #BE123C;
+}
+
+.table-card.is-qqt-card .table-map-chip {
+  background: #FFF1F2;
+  color: #BE123C;
+  border-color: #FECDD3;
+}
+
+.qq-round-arena.is-qqt-arena {
+  background: radial-gradient(circle at 50% 50%, #FFE4E6 0%, #FFF1F2 62%, #FFFBEB 100%);
+  border-color: #FECDD3;
+}
+
+.qq-round-disc.is-qqt-disc .qq-round-disc-inner {
+  background: radial-gradient(circle at 35% 30%, #FB7185 0%, #E11D48 65%, #9F1239 100%);
+}
+
+.table-btn-join.is-qqt-join {
+  background: #E11D48;
+  border-color: #BE123C;
+}
+
+.table-btn-join.is-qqt-join:hover {
+  background: #BE123C;
+}
+
+/* ---------- 红薯堂房间专属顶栏与 13x11 糖泡竞技场 ---------- */
+.qq-room-titlebar.is-qqt-titlebar {
+  background: linear-gradient(180deg, #312E81 0%, #1E1B4B 56%, #172554 100%);
+  border-bottom-color: #FB7185;
+}
+
+.qq-room-emblem.is-qqt-emblem {
+  background: linear-gradient(180deg, #FB7185 0%, #E11D48 100%);
+  border-color: #FFE4E6;
+  color: #FFFFFF;
+  box-shadow: 0 2px 0 #881337;
+}
+
+.qqt-stat-pill {
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.qqt-stat-pill.is-bubble {
+  background: rgba(14, 165, 233, 0.28);
+  color: #BAE6FD;
+}
+
+.qqt-stat-pill.is-power {
+  background: rgba(249, 115, 22, 0.28);
+  color: #FED7AA;
+}
+
+.qqt-stat-pill.is-speed {
+  background: rgba(16, 185, 129, 0.28);
+  color: #A7F3D0;
+}
+
+.qqt-stat-pill.is-ko {
+  background: rgba(225, 29, 72, 0.34);
+  color: #FECDD3;
+}
+
+.qqt-stat-pill strong {
+  color: #FDE047;
+}
+
+.qqt-stage-frame {
+  position: relative;
+  aspect-ratio: 13 / 11;
+  width: 100%;
+  max-width: min(100%, 604px, max(430px, calc((100vh - 314px) * 1.1818)));
+  margin: 0 auto;
+  border: 3.5px solid #60A5FA;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0F172A;
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.55);
+}
+
+.qqt-arena-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  touch-action: none;
+}
+
+.qq-ready-OverlayWrap.is-qqt-overlay {
+  background: rgba(8, 19, 52, 0.42);
+}
+
+.qq-console-btn.is-bot-btn {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.45) 0%, rgba(5, 150, 105, 0.65) 100%);
+  border-color: rgba(110, 231, 183, 0.65);
+  color: #D1FAE5;
+}
+
+.qq-console-btn.is-bot-btn:hover {
+  background: rgba(5, 150, 105, 0.85);
+}
+
+.qqt-trapped-banner {
+  width: 100%;
+  max-width: 604px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(225, 29, 72, 0.85) 0%, rgba(217, 119, 6, 0.85) 100%);
+  border: 1.5px solid #FDE047;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.qq-prop-slot.is-needle-ready {
+  border-color: #FDE047;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+}
+
+/* 红薯堂席位舱细节（+AI / 移除AI / 泡威速针实时装备） */
+.qqt-empty-booth {
+  cursor: default;
+}
+
+.qqt-add-bot-mini {
+  border: 1px solid rgba(52, 211, 153, 0.6);
+  background: rgba(16, 185, 129, 0.24);
+  color: #6EE7B7;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.qqt-add-bot-mini:hover {
+  background: rgba(16, 185, 129, 0.5);
+  color: #FFFFFF;
+}
+
+.qqt-empty-sit-trigger {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.qqt-remove-bot-btn {
+  border: 1px solid rgba(251, 113, 133, 0.5);
+  background: rgba(190, 18, 60, 0.3);
+  color: #FECDD3;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.qqt-role-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #FFFFFF;
+  flex-shrink: 0;
+}
+
+.qqt-booth-gear {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  background: rgba(5, 13, 38, 0.65);
+  border: 1px solid rgba(96, 165, 250, 0.22);
+  border-radius: 6px;
+  padding: 5px 4px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #BAE6FD;
+}
+
+.qqt-state-trapped {
+  color: #FDE047;
+}
+
+.qqt-modal-tip {
+  font-size: 12px;
+  color: #475569;
+  font-weight: 700;
+}
+
+.map-mini-dot.is-wall {
+  background: #64748B;
+}
+
+.map-mini-dot.is-chest {
+  background: #F43F5E;
+}
+
+/* ---------- 手机端专属虚拟十字键 + 放糖泡街机操控手柄 ---------- */
+.qqt-mobile-gamepad {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(6, 16, 46, 0.78);
+  border: 1.5px solid rgba(96, 165, 250, 0.32);
+  user-select: none;
+  touch-action: none;
+}
+
+.qqt-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 40px);
+  grid-template-rows: repeat(3, 40px);
+  gap: 3px;
+}
+
+.qqt-dpad-btn {
+  border-radius: 10px;
+  border: 1.5px solid rgba(147, 197, 253, 0.5);
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.65) 0%, rgba(29, 78, 216, 0.85) 100%);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.qqt-dpad-btn.is-pressed {
+  background: #FACC15;
+  color: #451A03;
+  border-color: #FEF08A;
+  transform: scale(0.95);
+}
+
+.qqt-dpad-btn.dir-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.qqt-dpad-btn.dir-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.qqt-dpad-center {
+  grid-column: 2;
+  grid-row: 2;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.qqt-dpad-btn.dir-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.qqt-dpad-btn.dir-down {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.qqt-action-pad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qqt-touch-needle {
+  height: 52px;
+  padding: 0 12px;
+  border-radius: 13px;
+  border: 1.5px solid rgba(147, 197, 253, 0.5);
+  background: rgba(30, 64, 175, 0.65);
+  color: #E0F2FE;
+  font-size: 12px;
+  font-weight: 900;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.qqt-touch-needle:disabled {
+  opacity: 0.42;
+}
+
+.qqt-touch-needle.is-urgent-pulse {
+  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+  border-color: #FFFFFF;
+  color: #451A03;
+}
+
+.qqt-touch-bomb {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px solid #FECDD3;
+  background: radial-gradient(circle at 35% 30%, #FB7185 0%, #E11D48 68%, #9F1239 100%);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #881337, 0 8px 18px rgba(225, 29, 72, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 12.5px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.qqt-touch-bomb:active {
+  transform: translateY(2px) scale(0.96);
+}
+
+@media (max-width: 768px) {
+  .hall-game-channels {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .game-channel-card {
+    padding: 11px 13px;
+    gap: 11px;
+  }
+
+  .game-channel-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .game-channel-title-row strong {
+    font-size: 16px;
+  }
+
+  .game-channel-info p {
+    font-size: 11.5px;
+  }
+
+  .qqt-stage-frame {
+    max-width: none;
+    border-width: 2.5px;
+    border-radius: 14px;
+  }
+
+  .qqt-canvas-shell.is-waiting .qqt-stage-frame {
+    aspect-ratio: auto;
+    min-height: 226px;
+  }
+
+  .qqt-canvas-shell.is-waiting .qqt-arena-canvas {
+    position: absolute;
+    inset: 0;
+    opacity: 0.45;
+  }
+
+  .qqt-canvas-shell.is-waiting .qq-ready-OverlayWrap.is-qqt-overlay {
+    position: relative;
+    padding: 8px;
   }
 }
