@@ -606,75 +606,77 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
-      <header className="qq-navbar">
-        <div className="qq-brand" onClick={activeTable ? handleLeaveRoom : undefined}>
-          <div className="qq-logo-box">
-            <Gamepad2 size={22} />
+    <div className={`app-shell ${activeTable ? 'is-room-mode' : ''}`}>
+      {!activeTable && (
+        <header className="qq-navbar">
+          <div className="qq-brand">
+            <div className="qq-logo-box">
+              <Gamepad2 size={22} />
+            </div>
+            <div className="qq-brand-text">
+              <h1>
+                <span className="hide-xs">红薯游戏大厅 · 欢乐连连看</span>
+                <span className="show-xs">红薯大厅</span>
+              </h1>
+              <span className="qq-brand-sub">红薯游戏大厅经典联机对战版</span>
+            </div>
           </div>
-          <div className="qq-brand-text">
-            <h1>
-              <span className="hide-xs">红薯游戏大厅 · 欢乐连连看</span>
-              <span className="show-xs">红薯大厅</span>
-            </h1>
-            <span className="qq-brand-sub">红薯游戏大厅经典联机对战版</span>
-          </div>
-        </div>
 
-        <div className="qq-nav-right">
-          <div className="nav-player-pill">
-            <span className="nav-lvl-chip" style={{ background: me.badgeColor }}>
-              Lv.{me.level}
-              <span className="hide-xs"> {me.title}</span>
+          <div className="qq-nav-right">
+            <div className="nav-player-pill">
+              <span className="nav-lvl-chip" style={{ background: me.badgeColor }}>
+                Lv.{me.level}
+                <span className="hide-xs"> {me.title}</span>
+              </span>
+              <span className="nav-player-name">{me.name}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setNicknameDraft(me.name);
+                  setIsFirstEntry(false);
+                  setShowNicknameModal(true);
+                }}
+                className="nav-edit-name-btn"
+                title="修改玩家昵称（积分与等级自动保留）"
+                aria-label="修改昵称"
+              >
+                <Edit3 size={13} />
+              </button>
+              <span className="nav-player-pts">{me.points} 积分</span>
+            </div>
+
+            <span
+              className={`nav-conn-chip ${wsConnected ? 'is-ws' : 'is-http'}`}
+              title={wsConnected ? 'WebSocket 实时长连接在线' : 'HTTP 高速实时同步在线'}
+            >
+              <Wifi size={14} />
+              <span>联机在线</span>
             </span>
-            <span className="nav-player-name">{me.name}</span>
+
             <button
               type="button"
-              onClick={() => {
-                setNicknameDraft(me.name);
-                setIsFirstEntry(false);
-                setShowNicknameModal(true);
-              }}
-              className="nav-edit-name-btn"
-              title="修改玩家昵称（积分与等级自动保留）"
-              aria-label="修改昵称"
+              onClick={toggleSound}
+              className="nav-icon-btn"
+              aria-label={muted ? '开启音效' : '关闭音效'}
+              title={muted ? '当前已静音，点击开启音效' : '点击静音'}
             >
-              <Edit3 size={13} />
+              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
             </button>
-            <span className="nav-player-pts">{me.points} 积分</span>
+
+            <button
+              type="button"
+              onClick={() => setShowGuide(true)}
+              className="nav-icon-btn"
+              aria-label="玩法与等级说明"
+              title="玩法规则与等级头衔表"
+            >
+              <HelpCircle size={18} />
+            </button>
           </div>
+        </header>
+      )}
 
-          <span
-            className={`nav-conn-chip ${wsConnected ? 'is-ws' : 'is-http'}`}
-            title={wsConnected ? 'WebSocket 实时长连接在线' : 'HTTP 高速实时同步在线'}
-          >
-            <Wifi size={14} />
-            <span>联机在线</span>
-          </span>
-
-          <button
-            type="button"
-            onClick={toggleSound}
-            className="nav-icon-btn"
-            aria-label={muted ? '开启音效' : '关闭音效'}
-            title={muted ? '当前已静音，点击开启音效' : '点击静音'}
-          >
-            {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowGuide(true)}
-            className="nav-icon-btn"
-            aria-label="玩法与等级说明"
-            title="玩法规则与等级头衔表"
-          >
-            <HelpCircle size={18} />
-          </button>
-        </div>
-      </header>
-
-      <main className="app-main">
+      <main className={`app-main ${activeTable ? 'is-room-mode' : ''}`}>
         {activeTable ? (
           <RoomView
             me={me}
@@ -682,6 +684,15 @@ export function App() {
             maps={lobby.maps}
             serverClockOffset={serverClockOffset}
             entryNotice={entryNotice}
+            muted={muted}
+            wsConnected={wsConnected}
+            onToggleSound={toggleSound}
+            onOpenGuide={() => setShowGuide(true)}
+            onEditNickname={() => {
+              setNicknameDraft(me.name);
+              setIsFirstEntry(false);
+              setShowNicknameModal(true);
+            }}
             onDismissNotice={() => setEntryNotice(null)}
             onLeave={handleLeaveRoom}
             onSitSeat={(seatIdx) => handleSitSeat(activeTable.id, seatIdx)}

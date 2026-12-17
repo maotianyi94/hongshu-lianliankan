@@ -39,7 +39,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.show-xs {
+.show-xs,
+.show-xs-flex {
   display: none;
 }
 
@@ -2388,6 +2389,7 @@ input {
 
 .result-modal,
 .guide-modal {
+  color: var(--text-main);
   background: #FFFFFF;
   border: 4px solid #60A5FA;
   border-radius: 24px;
@@ -3224,6 +3226,7 @@ input {
 }
 
 .nickname-modal {
+  color: var(--text-main);
   background: #FFFFFF;
   border: 4px solid #60A5FA;
   border-radius: 24px;
@@ -3291,4 +3294,2016 @@ input {
   width: 100%;
   padding: 13px;
   font-size: 15px;
+}
+
+/* ==========================================================================
+   经典 QQ 游戏大厅《欢乐连连看》一体化深蓝水晶牌桌房间窗口
+   ========================================================================== */
+
+.app-shell.is-room-mode {
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 0%, #1D3F96 0%, #10255E 52%, #081436 100%);
+  color: #F8FAFC;
+}
+
+.app-main.is-room-mode {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.qq-room-window {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ---------- 1. 房间顶部金属水晶标题栏 ---------- */
+.qq-room-titlebar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 50px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(180deg, #2753DF 0%, #1A3BA6 54%, #12297A 100%);
+  border-bottom: 2px solid #60A5FA;
+  box-shadow: 0 4px 16px rgba(3, 9, 29, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.qq-titlebar-left,
+.qq-titlebar-center,
+.qq-titlebar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qq-titlebar-left {
+  min-width: 0;
+}
+
+.qq-room-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.qq-room-emblem {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+  border: 1.5px solid #FEF9C3;
+  color: #78350F;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 0 #B45309;
+  flex-shrink: 0;
+}
+
+.qq-room-heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  color: #FFFFFF;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(5, 13, 41, 0.65);
+}
+
+.qq-role-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.qq-role-tag.is-player {
+  background: rgba(16, 185, 129, 0.25);
+  border: 1px solid rgba(52, 211, 153, 0.6);
+  color: #A7F3D0;
+}
+
+.qq-role-tag.is-spectator {
+  background: rgba(168, 85, 247, 0.28);
+  border: 1px solid rgba(216, 180, 254, 0.55);
+  color: #F3E8FF;
+}
+
+.qq-win-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(191, 219, 254, 0.42);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(30, 64, 175, 0.45) 100%);
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 0 rgba(8, 20, 58, 0.5);
+  transition: filter 140ms ease, transform 100ms ease;
+}
+
+.qq-win-btn:hover {
+  filter: brightness(1.12);
+}
+
+.qq-win-btn:active {
+  transform: translateY(1px);
+}
+
+.qq-btn-back {
+  background: linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%);
+  border-color: #93C5FD;
+}
+
+.qq-win-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(191, 219, 254, 0.36);
+  background: rgba(15, 32, 87, 0.48);
+  color: #E0F2FE;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.qq-win-icon-btn:hover {
+  background: rgba(59, 130, 246, 0.45);
+  color: #FFFFFF;
+}
+
+.qq-map-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(8, 20, 56, 0.62);
+  border: 1.5px solid rgba(125, 211, 252, 0.5);
+  color: #E0F2FE;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.qq-map-capsule.is-clickable {
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.qq-map-capsule.is-clickable:hover {
+  background: rgba(14, 36, 96, 0.85);
+  border-color: #FDE047;
+}
+
+.qq-map-capsule-name {
+  color: #FDE047;
+  font-weight: 900;
+}
+
+.qq-map-capsule-meta {
+  color: #BAE6FD;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.qq-map-capsule-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.24);
+  color: #FFFFFF;
+  font-size: 11px;
+}
+
+.qq-net-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  color: #A7F3D0;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* 满桌/对局中自动进入观战的提示横幅 */
+.qq-entry-alert {
+  max-width: 1380px;
+  width: calc(100% - 32px);
+  margin: 8px auto 0;
+  padding: 8px 14px;
+  border-radius: 11px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.24) 0%, rgba(217, 119, 6, 0.18) 100%);
+  border: 1.5px solid #FBBF24;
+  color: #FEF3C7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.qq-entry-alert-text {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.qq-entry-alert-btn {
+  border: 1px solid #FDE047;
+  background: rgba(15, 23, 42, 0.55);
+  color: #FDE047;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ---------- 2. 房间主双栏骨架（左竞技舞台 + 右侧互动栏） ---------- */
+.qq-room-body {
+  flex: 1;
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 10px 16px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.qq-arena-zone {
+  background: linear-gradient(180deg, rgba(19, 44, 112, 0.9) 0%, rgba(11, 26, 71, 0.95) 100%);
+  border: 2px solid rgba(96, 165, 250, 0.42);
+  border-radius: 18px;
+  padding: 10px 14px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 28px rgba(3, 9, 28, 0.45);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* ---------- 顶部一体式 60s 水晶倒计时槽 ---------- */
+.qq-time-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(6, 16, 46, 0.72);
+  border: 1.5px solid rgba(96, 165, 250, 0.32);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+
+.qq-time-standby,
+.qq-time-live {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qq-time-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #BAE6FD;
+  white-space: nowrap;
+}
+
+.qq-time-label em {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #93C5FD;
+}
+
+.qq-time-tube {
+  flex: 1;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  overflow: hidden;
+  padding: 1px;
+}
+
+.qq-time-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0284C7 0%, #38BDF8 60%, #FDE047 100%);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+  transition: width 110ms linear;
+}
+
+.qq-time-fill.is-standby {
+  width: 100%;
+  opacity: 0.72;
+}
+
+.qq-time-live.is-warning .qq-time-fill {
+  background: linear-gradient(90deg, #D97706 0%, #FBBF24 100%);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
+}
+
+.qq-time-live.is-critical .qq-time-fill {
+  background: linear-gradient(90deg, #DC2626 0%, #FB7185 100%);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.75);
+}
+
+.qq-time-digits {
+  font-size: 17px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #38BDF8;
+  min-width: 54px;
+  text-align: right;
+}
+
+.qq-time-live.is-warning .qq-time-digits {
+  color: #FBBF24;
+}
+
+.qq-time-live.is-critical .qq-time-digits {
+  color: #FB7185;
+}
+
+.qq-standby-stat {
+  font-size: 12px;
+  font-weight: 700;
+  color: #CBD5E1;
+  white-space: nowrap;
+}
+
+.qq-standby-stat strong {
+  color: #34D399;
+  font-size: 13.5px;
+}
+
+.qq-hud-counters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.qq-combo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F59E0B 0%, #E11D48 100%);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.qq-remain-pill {
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgba(30, 58, 138, 0.65);
+  border: 1px solid rgba(147, 197, 253, 0.32);
+  font-size: 12px;
+  font-weight: 700;
+  color: #DBEAFE;
+  white-space: nowrap;
+}
+
+.qq-remain-pill strong {
+  color: #FDE047;
+  font-size: 14px;
+}
+
+.qq-remain-pill em {
+  font-style: normal;
+  color: #93C5FD;
+}
+
+/* ---------- 中央主棋盘舞台（Waiting 预览 + 准备台 / Playing 实时棋盘） ---------- */
+.qq-board-shell {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+}
+
+/* 桌面端自适应高度约束，确保整张牌桌 + 6人席位完整落在一屏视口内无需上下滚动 */
+.qq-board-shell .llk-board-stage.is-landscape,
+.qq-waiting-stage {
+  aspect-ratio: 12 / 8;
+  width: 100%;
+  max-width: min(100%, 708px, max(480px, calc((100vh - 300px) * 1.5)));
+  margin: 0 auto;
+}
+
+.qq-board-shell .llk-board-stage {
+  background: linear-gradient(160deg, #0D1F4F 0%, #163382 55%, #1B41A6 100%);
+  border: 3px solid #3B82F6;
+  border-radius: 18px;
+  padding: 12px;
+  box-shadow: inset 0 0 26px rgba(4, 10, 32, 0.6), 0 8px 20px rgba(3, 9, 28, 0.42);
+}
+
+.qq-waiting-stage {
+  position: relative;
+  background: linear-gradient(160deg, #0C1C47 0%, #142E75 55%, #183992 100%);
+  border: 3px solid #3B82F6;
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: inset 0 0 30px rgba(4, 10, 32, 0.68), 0 8px 20px rgba(3, 9, 28, 0.42);
+  overflow: hidden;
+}
+
+.qq-mask-board {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.qq-mask-slot {
+  width: 100%;
+  height: 100%;
+}
+
+.qq-mask-crystal {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+}
+
+.qq-mask-slot.is-tile .qq-mask-crystal {
+  background: linear-gradient(145deg, rgba(96, 165, 250, 0.26) 0%, rgba(30, 64, 175, 0.2) 100%);
+  border: 1.5px solid rgba(147, 197, 253, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.qq-mask-slot.is-void .qq-mask-crystal {
+  background: rgba(5, 13, 38, 0.26);
+}
+
+/* 居中经典准备控制台浮层 */
+.qq-ready-OverlayWrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.qq-ready-dialog {
+  width: min(100%, 490px);
+  background: linear-gradient(180deg, rgba(14, 32, 84, 0.94) 0%, rgba(8, 20, 56, 0.96) 100%);
+  border: 2px solid #60A5FA;
+  border-radius: 18px;
+  padding: 16px 20px;
+  box-shadow: 0 18px 40px rgba(2, 7, 24, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.qq-ready-map-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qq-ready-map-info {
+  min-width: 0;
+}
+
+.qq-ready-kicker {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #7DD3FC;
+  letter-spacing: 0.6px;
+  margin-bottom: 3px;
+}
+
+.qq-ready-map-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qq-ready-map-title h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  color: #FFFFFF;
+}
+
+.qq-ready-stars {
+  font-size: 12px;
+  font-weight: 900;
+  color: #FDE047;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.qq-ready-pairs {
+  font-size: 12px;
+  font-weight: 700;
+  color: #BAE6FD;
+}
+
+.qq-ready-desc {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: #CBD5E1;
+  line-height: 1.45;
+}
+
+.qq-ready-map-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.qq-console-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  background: rgba(30, 64, 175, 0.55);
+  color: #E0F2FE;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.qq-console-btn:hover {
+  background: rgba(37, 99, 235, 0.8);
+  border-color: #BAE6FD;
+  color: #FFFFFF;
+}
+
+.qq-ready-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(96, 165, 250, 0) 0%,
+    rgba(96, 165, 250, 0.42) 50%,
+    rgba(96, 165, 250, 0) 100%
+  );
+}
+
+.qq-ready-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.qq-ready-status-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  color: #E2E8F0;
+}
+
+.qq-ready-status-text strong {
+  color: #FDE047;
+}
+
+.qq-ready-status-text em {
+  font-style: normal;
+  font-size: 11px;
+  color: #93C5FD;
+}
+
+.qq-giant-ready-btn {
+  min-width: 136px;
+  padding: 11px 26px;
+  border-radius: 13px;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  flex-shrink: 0;
+  transition: transform 110ms ease, filter 140ms ease;
+}
+
+.qq-giant-ready-btn:active {
+  transform: translateY(2px);
+}
+
+.qq-giant-ready-btn.is-ready-go {
+  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 55%, #D97706 100%);
+  color: #451A03;
+  border-color: #FEF08A;
+  box-shadow: 0 4px 0 #92400E, 0 8px 20px rgba(245, 158, 11, 0.38);
+}
+
+.qq-giant-ready-btn.is-cancel {
+  background: linear-gradient(180deg, #34D399 0%, #059669 100%);
+  color: #FFFFFF;
+  border-color: #A7F3D0;
+  box-shadow: 0 4px 0 #065F46;
+}
+
+.qq-giant-ready-btn.is-sit-now {
+  background: linear-gradient(180deg, #38BDF8 0%, #2563EB 100%);
+  color: #FFFFFF;
+  border-color: #BAE6FD;
+  box-shadow: 0 4px 0 #1E40AF;
+}
+
+.qq-giant-ready-btn:hover {
+  filter: brightness(1.06);
+}
+
+.qq-full-watch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 11px;
+  background: rgba(124, 58, 237, 0.32);
+  border: 1px solid rgba(196, 181, 253, 0.5);
+  color: #EDE9FE;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* 观战视角条 / 死局提醒 / 悬浮弹幕 */
+.qq-camera-strip {
+  width: 100%;
+  max-width: 708px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(88, 28, 135, 0.48);
+  border: 1px solid rgba(196, 181, 253, 0.42);
+}
+
+.qq-camera-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #E9D5FF;
+}
+
+.qq-camera-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.qq-camera-pill {
+  border: 1px solid rgba(216, 180, 254, 0.4);
+  background: rgba(15, 23, 42, 0.55);
+  color: #F3E8FF;
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.qq-camera-pill em {
+  font-style: normal;
+  color: #FDE047;
+  font-size: 10.5px;
+}
+
+.qq-camera-pill.is-active {
+  background: #7C3AED;
+  border-color: #DDD6FE;
+  color: #FFFFFF;
+}
+
+.qq-deadlock-toast {
+  width: 100%;
+  max-width: 708px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.25);
+  border: 1.5px solid #FBBF24;
+  color: #FEF08A;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.qq-board-barrage {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1.5px solid #38BDF8;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(2, 6, 23, 0.5);
+  pointer-events: none;
+  animation: bubble-pop 200ms ease-out;
+}
+
+.qq-board-barrage strong {
+  color: #FDE047;
+}
+
+/* ---------- 棋盘下方水晶道具腰带 ---------- */
+.qq-prop-belt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(6, 16, 46, 0.68);
+  border: 1.5px solid rgba(96, 165, 250, 0.3);
+}
+
+.qq-prop-slots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qq-prop-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px 5px 6px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 110ms ease, filter 140ms ease;
+}
+
+.qq-prop-slot:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.qq-prop-slot.is-bomb {
+  background: linear-gradient(180deg, rgba(190, 18, 60, 0.45) 0%, rgba(136, 19, 55, 0.62) 100%);
+  border-color: rgba(251, 113, 133, 0.65);
+  color: #FFE4E6;
+}
+
+.qq-prop-slot.is-shuffle {
+  background: linear-gradient(180deg, rgba(29, 78, 216, 0.5) 0%, rgba(30, 58, 138, 0.68) 100%);
+  border-color: rgba(96, 165, 250, 0.65);
+  color: #DBEAFE;
+}
+
+.qq-prop-slot:disabled:not(.is-preview) {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.qq-prop-slot.is-preview {
+  cursor: default;
+  opacity: 0.92;
+}
+
+.qq-prop-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+  flex-shrink: 0;
+}
+
+.qq-prop-slot.is-bomb .qq-prop-icon {
+  color: #FDA4AF;
+}
+
+.qq-prop-slot.is-shuffle .qq-prop-icon {
+  color: #7DD3FC;
+}
+
+.qq-prop-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.18;
+}
+
+.qq-prop-meta strong {
+  font-size: 12.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.qq-prop-meta strong em {
+  font-style: normal;
+  color: #FDE047;
+}
+
+.qq-prop-meta small {
+  font-size: 10.5px;
+  opacity: 0.8;
+}
+
+.qq-belt-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.qq-belt-hint {
+  font-size: 11.5px;
+  color: #93C5FD;
+  font-weight: 600;
+}
+
+/* ---------- 底部 6 人一体式经典席位舱（Waiting 入座 === Playing 缩略盘面） ---------- */
+.qq-booths-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.qq-player-booth {
+  position: relative;
+  min-height: 102px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(22, 48, 118, 0.86) 0%, rgba(10, 24, 66, 0.94) 100%);
+  border: 1.5px solid rgba(96, 165, 250, 0.35);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+}
+
+.qq-player-booth.is-me {
+  border-color: #FACC15;
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35), inset 0 0 12px rgba(250, 204, 21, 0.08);
+}
+
+.qq-player-booth.is-ready {
+  border-color: #34D399;
+}
+
+.qq-player-booth.is-camera-focus {
+  border-color: #38BDF8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+}
+
+.qq-player-booth.is-eliminated {
+  opacity: 0.62;
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.qq-player-booth.is-clickable {
+  cursor: pointer;
+}
+
+.qq-player-booth.is-empty-seat {
+  border-style: dashed;
+  border-color: rgba(147, 197, 253, 0.42);
+  background: rgba(11, 27, 74, 0.55);
+  color: #93C5FD;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.qq-player-booth.is-empty-seat:hover {
+  border-style: solid;
+  border-color: #60A5FA;
+  background: rgba(23, 52, 130, 0.72);
+  color: #FFFFFF;
+}
+
+.qq-player-booth.is-vacant-playing {
+  background: rgba(8, 19, 52, 0.48);
+  border-color: rgba(71, 85, 105, 0.35);
+  opacity: 0.58;
+}
+
+/* 席位顶部弹出的漫画聊天气泡（不越界遮挡上方道具栏） */
+.qq-booth-bubble {
+  position: absolute;
+  top: -6px;
+  left: 5px;
+  right: 5px;
+  padding: 4px 8px;
+  border-radius: 9px 9px 9px 3px;
+  background: linear-gradient(135deg, #FEF08A 0%, #FDE047 100%);
+  color: #451A03;
+  border: 1.5px solid #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  box-shadow: 0 5px 14px rgba(2, 6, 23, 0.5);
+  z-index: 25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: bubble-pop 200ms ease-out;
+  pointer-events: none;
+}
+
+.qq-booth-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.qq-booth-seatno {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #93C5FD;
+  flex-shrink: 0;
+}
+
+.qq-player-booth.is-me .qq-booth-seatno {
+  color: #FDE047;
+}
+
+.qq-booth-lv {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #E2E8F0;
+}
+
+.qq-booth-lv em {
+  font-style: normal;
+}
+
+.qq-rank-svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.qq-booth-user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.qq-booth-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.qq-booth-userinfo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.qq-booth-username,
+.qq-booth-name {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qq-booth-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.qq-booth-title {
+  font-size: 10px;
+  color: #93C5FD;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qq-booth-ready-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.qq-booth-ready-bar.is-yes {
+  background: rgba(16, 185, 129, 0.26);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  color: #6EE7B7;
+}
+
+.qq-booth-ready-bar.is-wait {
+  background: rgba(15, 23, 42, 0.48);
+  color: #94A3B8;
+}
+
+.qq-booth-vacant-lbl {
+  font-size: 10px;
+  color: #64748B;
+  font-weight: 700;
+}
+
+.qq-empty-seat-cta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.qq-booth-vacant-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: #64748B;
+}
+
+/* 对局中席位舱内的 8x12 实时缩略棋盘 */
+.qq-booth-rank {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: rgba(30, 64, 175, 0.7);
+  color: #BAE6FD;
+  flex-shrink: 0;
+}
+
+.qq-booth-rank.rank-1 {
+  background: #FACC15;
+  color: #451A03;
+}
+
+.qq-booth-miniboard {
+  background: rgba(5, 13, 38, 0.78);
+  border: 1px solid rgba(96, 165, 250, 0.25);
+  border-radius: 6px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+}
+
+.qq-mini-row {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1.5px;
+}
+
+.qq-mini-dot {
+  height: 4px;
+  border-radius: 1px;
+}
+
+.qq-mini-dot.is-on {
+  background: #38BDF8;
+}
+
+.qq-player-booth.is-me .qq-mini-dot.is-on {
+  background: #FACC15;
+}
+
+.qq-mini-dot.is-off {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.qq-booth-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.qq-state-rem {
+  color: #6EE7B7;
+}
+
+.qq-state-out {
+  color: #FCA5A5;
+}
+
+.qq-booth-timer {
+  color: #93C5FD;
+  font-variant-numeric: tabular-nums;
+}
+
+.qq-booth-timer.is-urgent {
+  color: #FB7185;
+}
+
+/* ---------- 3. 右侧经典 QQ 房间档案与一体化聊天窗 ---------- */
+.qq-sidebar-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.qq-my-card {
+  background: linear-gradient(180deg, rgba(19, 44, 112, 0.9) 0%, rgba(11, 26, 71, 0.95) 100%);
+  border: 2px solid rgba(96, 165, 250, 0.4);
+  border-radius: 16px;
+  padding: 11px 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 20px rgba(3, 9, 28, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qq-my-card-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qq-my-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  flex-shrink: 0;
+}
+
+.qq-my-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.qq-my-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qq-my-name-line strong {
+  font-size: 14px;
+  font-weight: 900;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qq-edit-nick-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #E0F2FE;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.qq-edit-nick-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.qq-my-rank-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.qq-my-lvl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.qq-my-pts {
+  font-size: 12px;
+  font-weight: 800;
+  color: #FDE047;
+}
+
+.qq-my-xp-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(6, 15, 42, 0.8);
+  border: 1px solid rgba(147, 197, 253, 0.24);
+  overflow: hidden;
+}
+
+.qq-my-xp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F59E0B 0%, #EC4899 100%);
+}
+
+.qq-spectator-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(147, 197, 253, 0.18);
+  font-size: 11px;
+}
+
+.qq-spec-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #BAE6FD;
+  font-weight: 700;
+}
+
+.qq-spec-empty {
+  color: #64748B;
+}
+
+.qq-spec-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.qq-spec-chip {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.28);
+  border: 1px solid rgba(196, 181, 253, 0.4);
+  color: #EDE9FE;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* 一体化房间聊天框 */
+.qq-chat-card {
+  flex: 1;
+  background: linear-gradient(180deg, rgba(19, 44, 112, 0.9) 0%, rgba(11, 26, 71, 0.95) 100%);
+  border: 2px solid rgba(96, 165, 250, 0.4);
+  border-radius: 16px;
+  padding: 11px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 20px rgba(3, 9, 28, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 360px;
+}
+
+.qq-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qq-chat-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #E0F2FE;
+}
+
+.qq-chat-count {
+  font-size: 11px;
+  color: #93C5FD;
+  font-weight: 700;
+}
+
+.qq-chat-stream {
+  flex: 1;
+  min-height: 190px;
+  max-height: 410px;
+  overflow-y: auto;
+  padding: 9px;
+  border-radius: 11px;
+  background: rgba(6, 15, 42, 0.72);
+  border: 1px solid rgba(96, 165, 250, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(96, 165, 250, 0.45) rgba(6, 15, 42, 0.4);
+}
+
+.qq-chat-stream::-webkit-scrollbar {
+  width: 6px;
+}
+
+.qq-chat-stream::-webkit-scrollbar-track {
+  background: rgba(6, 15, 42, 0.4);
+  border-radius: 999px;
+}
+
+.qq-chat-stream::-webkit-scrollbar-thumb {
+  background: rgba(96, 165, 250, 0.45);
+  border-radius: 999px;
+}
+
+.qq-chat-empty {
+  margin: auto 0;
+  text-align: center;
+  font-size: 12px;
+  color: #94A3B8;
+  line-height: 1.5;
+}
+
+.qq-sys-line {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #93C5FD;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  word-break: break-word;
+}
+
+.qq-sys-line.kind-start,
+.qq-sys-line.kind-win {
+  color: #FDE047;
+}
+
+.qq-sys-line.kind-timeout,
+.qq-sys-line.kind-warn {
+  color: #FDA4AF;
+}
+
+.qq-sys-tag {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(59, 130, 246, 0.28);
+  color: #BAE6FD;
+}
+
+.qq-msg-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.qq-msg-item.is-mine {
+  align-items: flex-end;
+}
+
+.qq-msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+}
+
+.qq-msg-lvl {
+  color: #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 0 5px;
+  border-radius: 999px;
+}
+
+.qq-msg-sender {
+  color: #CBD5E1;
+  font-weight: 800;
+}
+
+.qq-msg-seat {
+  font-style: normal;
+  font-size: 10px;
+  color: #7DD3FC;
+}
+
+.qq-msg-seat.is-spec {
+  color: #D8B4FE;
+}
+
+.qq-msg-bubble {
+  max-width: 92%;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(30, 58, 138, 0.72);
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  color: #F8FAFC;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.qq-msg-item.is-mine .qq-msg-bubble {
+  background: linear-gradient(135deg, #2563EB 0%, #0284C7 100%);
+  border-color: #7DD3FC;
+  color: #FFFFFF;
+}
+
+.qq-quick-bar {
+  padding-top: 2px;
+}
+
+.qq-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.qq-phrase-chip {
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  background: rgba(15, 33, 86, 0.75);
+  color: #DBEAFE;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 130ms ease, border-color 130ms ease;
+}
+
+.qq-phrase-chip.is-featured {
+  background: rgba(225, 29, 72, 0.24);
+  border-color: rgba(251, 113, 133, 0.55);
+  color: #FFE4E6;
+}
+
+.qq-phrase-chip:hover {
+  background: rgba(37, 99, 235, 0.75);
+  border-color: #BAE6FD;
+  color: #FFFFFF;
+}
+
+.qq-phrase-more {
+  border: 1px dashed rgba(147, 197, 253, 0.45);
+  background: transparent;
+  color: #93C5FD;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.qq-chat-form {
+  display: flex;
+  gap: 6px;
+}
+
+.qq-chat-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(96, 165, 250, 0.4);
+  background: rgba(6, 15, 42, 0.85);
+  color: #FFFFFF;
+  font-size: 12.5px;
+}
+
+.qq-chat-form input::placeholder {
+  color: #64748B;
+}
+
+.qq-chat-form input:focus {
+  outline: 2px solid #38BDF8;
+  border-color: #38BDF8;
+}
+
+.qq-chat-send-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid #93C5FD;
+  background: linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ---------- 4. 16 张特色地图选择弹窗 ---------- */
+.qq-map-modal {
+  color: var(--text-main);
+  background: #FFFFFF;
+  border: 4px solid #60A5FA;
+  border-radius: 22px;
+  max-width: 780px;
+  width: 100%;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 56px rgba(2, 8, 28, 0.6);
+}
+
+.qq-map-modal-head {
+  padding: 16px 20px 14px;
+  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+  color: #FFFFFF;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qq-map-modal-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.qq-map-modal-head p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #DBEAFE;
+}
+
+.qq-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.15);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.qq-map-modal-toolbar {
+  padding: 10px 18px;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.qq-map-filters {
+  display: inline-flex;
+  background: #E2E8F0;
+  padding: 3px;
+  border-radius: 10px;
+  gap: 3px;
+}
+
+.qq-map-filter-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.qq-map-filter-btn.is-active {
+  background: #FFFFFF;
+  color: #1D4ED8;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+
+.btn-sm-random {
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.qq-map-modal-grid {
+  padding: 14px 18px 18px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.qq-map-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: #F8FAFC;
+  border: 2px solid #E2E8F0;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.qq-map-card:not(.is-readonly):hover {
+  border-color: #60A5FA;
+  background: #EFF6FF;
+}
+
+.qq-map-card.is-selected {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+}
+
+.qq-map-card.is-readonly {
+  cursor: default;
+}
+
+.qq-map-card-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.qq-map-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.qq-map-card-top strong {
+  font-size: 14px;
+  color: #0F172A;
+}
+
+.qq-map-card-diff {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #D97706;
+}
+
+.qq-map-card-pairs {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #2563EB;
+  margin: 2px 0 3px;
+}
+
+.qq-map-card-info p {
+  margin: 0;
+  font-size: 11px;
+  color: #475569;
+  line-height: 1.4;
+}
+
+/* ---------- 5. 经典房间平板与手机端自适应 ---------- */
+@media (max-width: 1080px) {
+  .qq-room-body {
+    grid-template-columns: 1fr;
+    padding: 8px 10px 20px;
+  }
+
+  .qq-chat-card {
+    min-height: 280px;
+  }
+
+  .qq-chat-stream {
+    max-height: 220px;
+  }
+}
+
+@media (max-width: 768px) {
+  .show-xs-flex {
+    display: flex !important;
+  }
+
+  .qq-room-titlebar {
+    height: 44px;
+    padding: 0 8px;
+    gap: 5px;
+  }
+
+  .qq-titlebar-left,
+  .qq-titlebar-right {
+    gap: 5px;
+  }
+
+  .qq-win-btn {
+    height: 29px;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+
+  .qq-win-icon-btn {
+    width: 29px;
+    height: 29px;
+  }
+
+  .qq-room-emblem {
+    display: none;
+  }
+
+  .qq-room-heading {
+    font-size: 13.5px;
+  }
+
+  .qq-role-tag {
+    display: none;
+  }
+
+  .qq-map-capsule {
+    height: 29px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+
+  .qq-net-dot {
+    display: none;
+  }
+
+  .qq-arena-zone {
+    padding: 8px 8px 10px;
+    gap: 7px;
+    border-radius: 15px;
+  }
+
+  .qq-time-strip {
+    padding: 5px 9px;
+    gap: 7px;
+  }
+
+  .qq-time-digits {
+    font-size: 15px;
+    min-width: 46px;
+  }
+
+  /* 手机等待阶段：紧凑展示地图水晶底纹 + 准备控制台，不拉长首屏 */
+  .qq-waiting-stage {
+    aspect-ratio: auto;
+    max-width: none;
+    min-height: 196px;
+    padding: 10px;
+  }
+
+  .qq-mask-board {
+    position: absolute;
+    inset: 8px;
+    width: auto;
+    height: auto;
+    gap: 3px;
+    opacity: 0.55;
+  }
+
+  .qq-ready-OverlayWrap {
+    position: relative;
+    inset: auto;
+    padding: 0;
+  }
+
+  .qq-ready-dialog {
+    width: 100%;
+    padding: 12px 13px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .qq-ready-map-head {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .qq-ready-map-title h2 {
+    font-size: 17px;
+  }
+
+  .qq-ready-map-btns {
+    width: 100%;
+    flex-direction: row;
+  }
+
+  .qq-console-btn {
+    flex: 1;
+    padding: 7px 8px;
+  }
+
+  .qq-ready-action-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .qq-giant-ready-btn {
+    width: 100%;
+    padding: 11px 16px;
+    font-size: 16px;
+  }
+
+  /* 手机对战阶段：8列x12行大触控水晶棋盘 + 下方紧凑道具与一键喊话 */
+  .qq-board-shell .llk-board-stage.is-portrait {
+    padding: 9px;
+    border-radius: 15px;
+  }
+
+  .qq-prop-belt {
+    padding: 6px 7px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .qq-prop-slots {
+    gap: 6px;
+  }
+
+  .qq-prop-slot {
+    padding: 4px 8px 4px 5px;
+    gap: 5px;
+  }
+
+  .qq-prop-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .qq-prop-meta strong {
+    font-size: 11.5px;
+  }
+
+  .qq-mobile-quick-shouts {
+    gap: 4px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  .qq-mini-shout-btn {
+    border: 1px solid rgba(251, 113, 133, 0.55);
+    background: rgba(190, 18, 60, 0.32);
+    color: #FFE4E6;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 4px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  /* 6 人席位舱在手机端排成整齐紧凑的 3x2 阵列 */
+  .qq-booths-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .qq-player-booth {
+    min-height: 82px;
+    padding: 5px 6px;
+    border-radius: 10px;
+  }
+
+  .qq-booth-avatar {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
+
+  .qq-booth-username,
+  .qq-booth-name {
+    font-size: 11px;
+  }
+
+  .qq-booth-title {
+    display: none;
+  }
+
+  .qq-map-modal-grid {
+    grid-template-columns: 1fr;
+    padding: 10px 12px 14px;
+  }
+
+  .qq-map-modal-toolbar {
+    padding: 8px 12px;
+  }
+
+  .qq-map-filters {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .qq-map-filter-btn {
+    flex: 1;
+    padding: 5px 4px;
+    font-size: 11.5px;
+    text-align: center;
+  }
 }
