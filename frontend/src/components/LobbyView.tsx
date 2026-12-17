@@ -1,3 +1,4 @@
+import './llkVisuals.css';
 import React, { useMemo, useState } from 'react';
 import {
   Check,
@@ -29,11 +30,12 @@ import {
   ChibiAvatar,
   LlkChannelArt,
   QqtChannelArt,
-  ShufflePropArt,
   SugarBubbleArt,
 } from './ArcadeArt';
+import { LlkRoomAmbientBackdrop, LlkTabletopDiorama } from './LlkMapScene';
 
 interface LobbyViewProps {
+  onRace: () => void;
   activeGame: GameKind;
   onSelectGame: (game: GameKind) => void;
   me: UserProfile;
@@ -115,6 +117,7 @@ const RoundSeatSlot: React.FC<{
 };
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
+  onRace,
   activeGame,
   onSelectGame,
   me,
@@ -196,12 +199,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   return (
     <div className="hall-layout">
-      {/* 顶部双游戏精品频道卡片 */}
-      <div className="hall-game-channels" role="tablist" aria-label="选择游戏频道">
+      {!isQqt && <LlkRoomAmbientBackdrop mapId="classic" />}
+      {/* 大厅游戏入口 */}
+      <div className="hall-game-channels" role="group" aria-label="选择游戏频道">
         <button
           type="button"
-          role="tab"
-          aria-selected={activeGame === 'llk'}
+          aria-pressed={activeGame === 'llk'}
           onClick={() => onSelectGame('llk')}
           className={`game-channel-card is-llk ${activeGame === 'llk' ? 'is-active' : ''}`}
         >
@@ -221,8 +224,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
         <button
           type="button"
-          role="tab"
-          aria-selected={activeGame === 'qqt'}
+          aria-pressed={activeGame === 'qqt'}
           onClick={() => onSelectGame('qqt')}
           className={`game-channel-card is-qqt ${activeGame === 'qqt' ? 'is-active' : ''}`}
         >
@@ -238,6 +240,26 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               </span>
             </div>
             <p>致敬经典 QQ堂 · 包子铺/糖果屋8大立体地图 · 困泡踩破 &amp; AI陪练</p>
+          </div>
+        </button>
+        <button type="button" className="game-channel-card is-rush" onClick={onRace} disabled={busy}>
+          <div className="game-channel-art">
+            <svg width="58" height="58" viewBox="0 0 68 68" aria-hidden="true">
+              <rect x="3" y="4" width="62" height="60" rx="18" fill="#1645ac" stroke="#45eaff" strokeWidth="2"/>
+              <path fill="#ffdc34" d="M6 31h26L60 9 37 42 9 55l13-16z"/>
+              <g transform="rotate(-12 34 36)">
+                <path fill="#0e1941" d="M12 39h46v11q0 6-6 6h-4v-6H22v6h-5q-5 0-5-6z"/>
+                <path fill="#ff284b" stroke="#ffb4a3" strokeWidth="2" d="M10 47v-9l6-6 6-11q12-4 26 0l5 11 6 6v9z"/>
+                <path fill="#122b65" d="M20 32l5-9h20l4 9zM22 47l4-6h17l4 6z"/>
+                <path fill="#fff" d="M13 36l12 2-2 3-9-1zM56 36l-12 2 2 3 9-1zM32 33h5v7h-5z"/>
+              </g>
+            </svg>
+          </div>
+          <div className="game-channel-info">
+            <div className="game-channel-title-row">
+              <strong>红薯飞车</strong><span className="game-new-tag">3D 竞速</span>
+            </div>
+            <p>晴湾环线 · 漂移集气 · 氮气冲刺 · 单人挑战 5 位 AI</p>
           </div>
         </button>
       </div>
@@ -399,23 +421,33 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                     />
                   </svg>
 
-                  <div
-                    className={`qq-round-disc ${isQqt ? 'is-qqt-disc' : ''} ${
-                      table.status === 'playing' ? 'is-playing' : ''
-                    }`}
-                  >
-                    <div className="qq-round-disc-inner">
-                      <div className="qq-disc-art">
-                        {isQqt ? <SugarBubbleArt size={24} /> : <ShufflePropArt size={24} />}
+                  {isQqt ? (
+                    <div
+                      className={`qq-round-disc is-qqt-disc ${
+                        table.status === 'playing' ? 'is-playing' : ''
+                      }`}
+                    >
+                      <div className="qq-round-disc-inner">
+                        <div className="qq-disc-art">
+                          <SugarBubbleArt size={24} />
+                        </div>
+                        <strong className="qq-disc-map">{table.mapName}</strong>
+                        <span className="qq-disc-meta">
+                          {table.status === 'playing'
+                            ? '实时激战中'
+                            : `${table.seatedCount}/${table.maxSeats} 人入座`}
+                        </span>
                       </div>
-                      <strong className="qq-disc-map">{table.mapName}</strong>
-                      <span className="qq-disc-meta">
-                        {table.status === 'playing'
-                          ? '实时激战中'
-                          : `${table.seatedCount}/${table.maxSeats} 人入座`}
-                      </span>
                     </div>
-                  </div>
+                  ) : (
+                    <LlkTabletopDiorama
+                      mapId={table.mapId}
+                      mapName={table.mapName}
+                      status={table.status}
+                      seatedCount={table.seatedCount}
+                      maxSeats={table.maxSeats}
+                    />
+                  )}
 
                   {table.seats.map((seat, idx) => (
                     <RoundSeatSlot

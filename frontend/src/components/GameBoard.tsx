@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TILE_THEMES, TileIcon } from './TileIcon';
+import { LlkBoardBackdrop, getLlkMapTheme } from './LlkMapScene';
 import { PlayerEffect } from '../types';
 
 interface GameBoardProps {
   grid: number[][];
   rows: number;
   cols: number;
+  mapId?: string;
+  mapMask?: number[][];
+  revealProgress?: number;
   interactive: boolean;
   selectedCell: [number, number] | null;
   mismatchPair: [number, number][] | null;
@@ -29,6 +33,9 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
   grid,
   rows,
   cols,
+  mapId,
+  mapMask,
+  revealProgress = 0,
   interactive,
   selectedCell,
   mismatchPair,
@@ -67,13 +74,16 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
     const gRect = gridEl.getBoundingClientRect();
     if (sRect.width <= 0 || gRect.width <= 0) return;
 
+    // 绝对定位的连线 SVG 以边框内侧为原点，与网格使用同一坐标系。
+    const borderX = stageEl.clientLeft;
+    const borderY = stageEl.clientTop;
     setMetrics({
-      stageW: sRect.width,
-      stageH: sRect.height,
-      padLeft: gRect.left - sRect.left,
-      padTop: gRect.top - sRect.top,
-      padRight: sRect.right - gRect.right,
-      padBottom: sRect.bottom - gRect.bottom,
+      stageW: sRect.width - 2 * borderX,
+      stageH: sRect.height - 2 * borderY,
+      padLeft: gRect.left - sRect.left - borderX,
+      padTop: gRect.top - sRect.top - borderY,
+      padRight: sRect.right - gRect.right - borderX,
+      padBottom: sRect.bottom - gRect.bottom - borderY,
       gridW: gRect.width,
       gridH: gRect.height,
     });
@@ -119,7 +129,6 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
   const bombCells =
     effectOverlay && effectOverlay.type === 'bomb' && effectOverlay.tiles ? effectOverlay.tiles : [];
 
-  // grid gap 设为 0（间距由槽位内边距承载，消灭缝隙死区），故每格槽位宽高严格等于 gridW/vCols 与 gridH/vRows
   const getPixelPoint = (r: number, c: number): [number, number] => {
     const [vr, vc] = toVisual(r, c);
     if (!metrics) {
@@ -150,17 +159,28 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
     return [x, y];
   };
 
+  const mapTheme = getLlkMapTheme(mapId);
+
   return (
     <div
       ref={stageRef}
-      className={`llk-board-stage ${isPortrait ? 'is-portrait' : 'is-landscape'} ${
+      className={`llk-board-stage has-scenic-art ${isPortrait ? 'is-portrait' : 'is-landscape'} ${
         shuffling ? 'is-shuffling' : ''
       }`}
+      style={
+        {
+          '--llk-frame-primary': mapTheme.borderPrimary,
+          '--llk-frame-glow': mapTheme.glowColor,
+        } as React.CSSProperties
+      }
     >
+      <LlkBoardBackdrop mapId={mapId} revealProgress={revealProgress} />
+
       <div
         ref={gridRef}
         className="llk-board-grid"
         style={{
+          aspectRatio: `${vCols} / ${vRows}`,
           gridTemplateColumns: `repeat(${vCols}, minmax(0, 1fr))`,
           gridTemplateRows: `repeat(${vRows}, minmax(0, 1fr))`,
         }}
@@ -179,9 +199,15 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
             const isBombed = bombCells.some(([br, bc]) => br === r && bc === c);
 
             if (tileType === 0) {
+              const inMask =
+                mapMask && mapMask[r - 1] ? Boolean(mapMask[r - 1][c - 1]) : false;
               return (
                 <div key={`${r}-${c}`} className="llk-slot-empty">
-                  <div className="llk-cell-empty">
+                  <div
+                    className={`llk-cell-empty ${
+                      inMask ? 'is-cleared-well' : 'is-waterway'
+                    }`}
+                  >
                     {isBombed && <div className="llk-bomb-burst" />}
                   </div>
                 </div>
@@ -221,10 +247,12 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
                   className="llk-tile-face"
                   style={{
                     background: theme.bg,
-                    borderColor: isSelected ? '#2563EB' : theme.border,
+                    borderColor: isSelected ? '#38BDF8' : theme.border,
                     boxShadow: isSelected
-                      ? '0 0 0 3px rgba(37, 99, 235, 0.42), 0 4px 0 #1D4ED8'
-                      : `0 3px 0 ${theme.shadow}, inset 0 1.5px 0 rgba(255,255,255,0.88)`,
+                      ? '0 0 0 3px rgba(56, 189, 248, 0.58), 0 0 16px rgba(250, 204, 21, 0.55), 0 4px 0 #1D4ED8'
+                      : isPortrait
+                      ? `0 2px 0 ${theme.shadow}, 0 4px 8px rgba(2, 6, 23, 0.44)`
+                      : `0 3.5px 0 ${theme.shadow}, 0 7px 13px rgba(2, 6, 23, 0.48)`,
                   }}
                 >
                   <TileIcon type={tileType} />
@@ -250,8 +278,8 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
               })
               .join(' ')}
             fill="none"
-            stroke="rgba(56, 189, 248, 0.45)"
-            strokeWidth={isPortrait ? '9' : '12'}
+            stroke="rgba(56, 189, 248, 0.55)"
+            strokeWidth={isPortrait ? '11' : '15'}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -264,23 +292,44 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
               .join(' ')}
             fill="none"
             stroke="#FACC15"
-            strokeWidth={isPortrait ? '4.5' : '6'}
+            strokeWidth={isPortrait ? '5.5' : '7.5'}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <polyline
+            points={displayPath
+              .map(([r, c]) => {
+                const [px, py] = getPixelPoint(r, c);
+                return `${px.toFixed(1)},${py.toFixed(1)}`;
+              })
+              .join(' ')}
+            fill="none"
+            stroke="#FEF9C3"
+            strokeWidth={isPortrait ? '2.2' : '3'}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           {displayPath.map(([r, c], idx) => {
             const [px, py] = getPixelPoint(r, c);
             const isEnd = idx === 0 || idx === displayPath.length - 1;
+            const rad = isEnd ? (isPortrait ? 7.5 : 9.5) : isPortrait ? 4.5 : 6;
             return (
-              <circle
-                key={idx}
-                cx={px}
-                cy={py}
-                r={isEnd ? (isPortrait ? 6.5 : 8.5) : isPortrait ? 4 : 5.5}
-                fill="#FEF08A"
-                stroke="#EA580C"
-                strokeWidth="2"
-              />
+              <g key={idx}>
+                <circle
+                  cx={px}
+                  cy={py}
+                  r={rad * 1.45}
+                  fill="rgba(250, 204, 21, 0.34)"
+                />
+                <circle
+                  cx={px}
+                  cy={py}
+                  r={rad}
+                  fill="#FEF9C3"
+                  stroke="#EA580C"
+                  strokeWidth="2"
+                />
+              </g>
             );
           })}
         </svg>

@@ -1,3 +1,4 @@
+import './llkVisuals.css';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -40,6 +41,12 @@ import {
 import { findClientLinkPath } from '../clientPathfinder';
 import { GameBoard } from './GameBoard';
 import { BombPropArt, ChibiAvatar, ShufflePropArt } from './ArcadeArt';
+import {
+  LlkBoardBackdrop,
+  LlkMapCardPreview,
+  LlkRoomAmbientBackdrop,
+  getLlkMapTheme,
+} from './LlkMapScene';
 import { sound } from '../sound';
 import { buildTableShareUrl } from '../api';
 
@@ -503,9 +510,18 @@ export const RoomView: React.FC<RoomViewProps> = ({
     dismissedResultUid !== table.lastResult.matchUid;
 
   const paddedTableNo = String(table.id).padStart(2, '0');
+  const mapTheme = getLlkMapTheme(table.mapId);
+  const revealProgress =
+    !isWaiting && table.game && focusedPlayer
+      ? Math.max(
+          0,
+          Math.min(1, 1 - focusedPlayer.remainingTiles / Math.max(2, table.game.totalTiles))
+        )
+      : 0;
 
   return (
     <div className="qq-room-window">
+      <LlkRoomAmbientBackdrop mapId={table.mapId} />
       {/* ==================== 1. 经典 QQ 游戏房间一体化标题栏 ==================== */}
       <header className="qq-room-titlebar">
         <div className="qq-titlebar-left">
@@ -718,7 +734,16 @@ export const RoomView: React.FC<RoomViewProps> = ({
             )}
 
             {isWaiting ? (
-              <div className="qq-waiting-stage">
+              <div
+                className="qq-waiting-stage has-scenic-art"
+                style={
+                  {
+                    '--llk-frame-primary': mapTheme.borderPrimary,
+                    '--llk-frame-glow': mapTheme.glowColor,
+                  } as React.CSSProperties
+                }
+              >
+                <LlkBoardBackdrop mapId={table.mapId} revealProgress={0.45} />
                 {/* 8x12 选定地图水晶地形底盘预览 */}
                 <div className="qq-mask-board" aria-hidden="true">
                   {(currentMap?.mask || []).map((row, rIdx) =>
@@ -741,6 +766,7 @@ export const RoomView: React.FC<RoomViewProps> = ({
                         <span className="qq-ready-kicker">本局对战地图</span>
                         <div className="qq-ready-map-title">
                           <h2>{table.mapName}</h2>
+                          <span className="llk-realm-pill">{mapTheme.realmName}</span>
                           <span className="qq-ready-stars">
                             {currentMap?.difficulty || table.mapDifficulty}
                           </span>
@@ -823,6 +849,9 @@ export const RoomView: React.FC<RoomViewProps> = ({
                   grid={displayGrid}
                   rows={table.game.rows}
                   cols={table.game.cols}
+                  mapId={table.game.mapId}
+                  mapMask={currentMap?.mask}
+                  revealProgress={revealProgress}
                   interactive={isActivelyPlaying && focusedPlayer?.userId === me.userId}
                   selectedCell={selectedCell}
                   mismatchPair={mismatchPair}
@@ -1414,24 +1443,14 @@ const MapPickerModal: React.FC<{
                 onClick={() => canSelect && onSelect(m.id)}
                 className={[
                   'qq-map-card',
+                  'has-scenic-card',
                   isSelected ? 'is-selected' : '',
                   !canSelect ? 'is-readonly' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
               >
-                <div className="map-mini-preview" aria-hidden="true">
-                  {m.mask.map((row, rIdx) => (
-                    <div key={rIdx} className="map-mini-row">
-                      {row.map((cell, cIdx) => (
-                        <span
-                          key={cIdx}
-                          className={`map-mini-dot ${cell ? 'is-on' : 'is-off'}`}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
+                <LlkMapCardPreview mapId={m.id} mask={m.mask} />
                 <div className="qq-map-card-info">
                   <div className="qq-map-card-top">
                     <strong>{m.name}</strong>

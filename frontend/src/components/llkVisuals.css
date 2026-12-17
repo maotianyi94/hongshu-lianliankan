@@ -1,0 +1,468 @@
+/* ==================== 欢乐连连看 HD 主题画卷、3D 水晶浮雕棋子与动态房间背景 ==================== */
+
+/* 1. 房间全屏沉浸式动态画卷氛围背景 */
+.qq-room-window:not(.is-qqt-room) {
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+  background: #050B1E;
+}
+
+.llk-room-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.llk-room-ambient-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.12);
+  opacity: 0.86;
+  transition: opacity 420ms ease, filter 420ms ease;
+}
+
+.llk-room-ambient-aurora {
+  position: absolute;
+  inset: 0;
+  transition: background 420ms ease;
+}
+
+.llk-room-ambient-motes {
+  position: absolute;
+  inset: 0;
+}
+
+.llk-ambient-mote {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.65;
+  animation: llk-mote-float 8s ease-in-out infinite;
+}
+
+@keyframes llk-mote-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(8px, -18px, 0) scale(1.22);
+    opacity: 0.88;
+  }
+}
+
+/* 房间玻璃拟态面板升级，透出背后地图主题流光 */
+.qq-room-window:not(.is-qqt-room) .qq-room-titlebar {
+  background: linear-gradient(180deg, rgba(10, 22, 56, 0.84) 0%, rgba(6, 14, 38, 0.88) 100%);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(147, 197, 253, 0.28);
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-arena-zone {
+  background: linear-gradient(180deg, rgba(12, 25, 64, 0.64) 0%, rgba(7, 15, 42, 0.76) 100%);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(147, 197, 253, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 18px 44px rgba(2, 6, 23, 0.56);
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-chat-sidebar {
+  background: linear-gradient(180deg, rgba(11, 23, 58, 0.72) 0%, rgba(7, 15, 40, 0.84) 100%);
+  backdrop-filter: blur(12px);
+  border-color: rgba(147, 197, 253, 0.3);
+}
+
+/* 2. 棋盘舞台：手绘场景底图 + 鎏金镶宝立体画框 */
+.qq-board-shell .llk-board-stage.has-scenic-art,
+.qq-waiting-stage.has-scenic-art {
+  position: relative;
+  overflow: hidden;
+  background: #08122E;
+  border: 3px solid var(--llk-frame-primary, #60A5FA);
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 3px rgba(6, 13, 34, 0.86),
+    0 0 28px var(--llk-frame-glow, rgba(56, 189, 248, 0.32)),
+    0 18px 40px rgba(2, 6, 23, 0.65);
+}
+
+.llk-scenic-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.llk-scenic-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.015);
+  transition: transform 600ms ease, filter 400ms ease;
+}
+
+.llk-scenic-veil {
+  position: absolute;
+  inset: 0;
+  transition: background 450ms ease;
+}
+
+.llk-scenic-inner-rim {
+  position: absolute;
+  inset: 5px;
+  border-radius: 14px;
+  border: 1px solid rgba(253, 224, 71, 0.32);
+  opacity: 0.62;
+  pointer-events: none;
+}
+
+.llk-corner-clasp {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+
+.llk-corner-clasp.is-tl {
+  top: 4px;
+  left: 4px;
+}
+
+.llk-corner-clasp.is-tr {
+  top: 4px;
+  right: 4px;
+  transform: scaleX(-1);
+}
+
+.llk-corner-clasp.is-bl {
+  bottom: 4px;
+  left: 4px;
+  transform: scaleY(-1);
+}
+
+.llk-corner-clasp.is-br {
+  bottom: 4px;
+  right: 4px;
+  transform: scale(-1, -1);
+}
+
+.llk-board-stage.has-scenic-art .llk-board-grid {
+  position: relative;
+  z-index: 2;
+}
+
+/* 3. 地形镂空槽位 vs 已消除水晶凹槽：让原画山水湖海自然流淌在棋盘之间 */
+.llk-board-stage.has-scenic-art .llk-cell-empty.is-waterway {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.llk-board-stage.has-scenic-art .llk-cell-empty.is-cleared-well {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(15, 23, 42, 0.04) 100%);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 4px rgba(2, 6, 23, 0.25);
+}
+
+/* 4. 3D 水晶玉石浮雕棋子（麻将琉璃质感 + 顶部弧面高光 + 立体底座） */
+.llk-board-stage.has-scenic-art .llk-tile-slot {
+  padding: 2.5px;
+}
+
+.llk-board-stage.has-scenic-art .llk-tile-face {
+  border-radius: 12px;
+  border-width: 2px;
+  overflow: hidden;
+  transition: transform 95ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 95ms ease, box-shadow 95ms ease;
+}
+
+/* 顶部琉璃弧面镜面反光 */
+.llk-board-stage.has-scenic-art .llk-tile-face::before {
+  content: '';
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 2px;
+  height: 36%;
+  border-radius: 9px 9px 50% 50% / 8px 8px 10px 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.12) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 内层微雕玉石切面线 */
+.llk-board-stage.has-scenic-art .llk-tile-face::after {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  border-radius: 9.5px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.llk-board-stage.has-scenic-art .tile-svg {
+  position: relative;
+  z-index: 2;
+  width: 82%;
+  height: 82%;
+  filter: drop-shadow(0 1.5px 1.5px rgba(15, 23, 42, 0.22));
+}
+
+.llk-board-stage.has-scenic-art .llk-tile-slot.is-interactive:hover .llk-tile-face {
+  transform: translateY(-1.5px) scale(1.03);
+  filter: brightness(1.06);
+}
+
+.llk-board-stage.has-scenic-art .llk-tile-slot.is-selected .llk-tile-face {
+  transform: translateY(-2.5px) scale(1.08);
+  animation: llk-selected-pulse 900ms ease-in-out infinite alternate;
+}
+
+@keyframes llk-selected-pulse {
+  0% {
+    filter: brightness(1.04) drop-shadow(0 0 6px rgba(56, 189, 248, 0.65));
+  }
+  100% {
+    filter: brightness(1.12) drop-shadow(0 0 12px rgba(250, 204, 21, 0.88));
+  }
+}
+
+/* 5. 等待阶段：水晶浮岛阵型叠映在高清画卷上 + 通透皇家毛玻璃准备台 */
+.qq-waiting-stage.has-scenic-art .qq-mask-board {
+  position: relative;
+  z-index: 2;
+}
+
+.qq-waiting-stage.has-scenic-art .qq-mask-slot.is-tile .qq-mask-crystal {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(186, 230, 253, 0.2) 52%,
+    rgba(30, 64, 175, 0.26) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.52);
+  border-radius: 10px;
+  box-shadow:
+    0 3px 0 rgba(8, 20, 56, 0.48),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(2px);
+}
+
+.qq-waiting-stage.has-scenic-art .qq-mask-slot.is-void .qq-mask-crystal {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.qq-waiting-stage.has-scenic-art .qq-ready-OverlayWrap {
+  z-index: 4;
+}
+
+.qq-waiting-stage.has-scenic-art .qq-ready-dialog {
+  background: linear-gradient(180deg, rgba(10, 22, 58, 0.82) 0%, rgba(6, 14, 38, 0.88) 100%);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(186, 230, 253, 0.48);
+  box-shadow:
+    0 20px 46px rgba(2, 6, 23, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.llk-realm-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #FEF08A;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+}
+
+/* 6. 16张地图画廊卡片升级：实景画卷横幅 + 发光水晶阵型 */
+.qq-map-card.has-scenic-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 10px;
+  background: linear-gradient(180deg, rgba(15, 29, 70, 0.92) 0%, rgba(9, 18, 46, 0.96) 100%);
+  border: 1.5px solid rgba(148, 197, 255, 0.24);
+  border-radius: 15px;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.qq-map-card.has-scenic-card:not(.is-readonly):hover {
+  transform: translateY(-2px);
+  border-color: #60A5FA;
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.55);
+}
+
+.qq-map-card.has-scenic-card.is-selected {
+  border-color: #FBBF24;
+  box-shadow:
+    0 0 0 2px rgba(251, 191, 36, 0.35),
+    0 12px 26px rgba(2, 6, 23, 0.6);
+}
+
+.llk-card-scenic-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1.5px solid rgba(147, 197, 253, 0.42);
+  background: #071029;
+}
+
+.llk-card-scenic-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 280ms ease;
+}
+
+.qq-map-card.has-scenic-card:hover .llk-card-scenic-img {
+  transform: scale(1.06);
+}
+
+.llk-card-scenic-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 54%,
+    rgba(6, 13, 34, 0.28) 0%,
+    rgba(4, 9, 24, 0.56) 100%
+  );
+}
+
+.llk-card-realm-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 3;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #F8FAFC;
+  background: rgba(6, 13, 34, 0.74);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.llk-card-mask-overlay {
+  position: absolute;
+  inset: 22px 14px 10px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.5px;
+}
+
+.llk-card-mask-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2.5px;
+  flex: 1;
+}
+
+.llk-card-mask-dot {
+  border-radius: 3px;
+}
+
+.llk-card-mask-dot.is-on {
+  background: rgba(255, 255, 255, 0.46);
+  border: 1px solid rgba(186, 230, 253, 0.78);
+}
+
+.llk-card-mask-dot.is-off {
+  background: transparent;
+}
+
+/* 7. 大厅 12 张连连看圆桌中心微缩画卷圆盘 + 星河丝绒大厅环境光 */
+.qq-round-disc.llk-scenic-disc {
+  overflow: hidden;
+  border-width: 2.5px;
+  background: #081330;
+}
+
+.llk-disc-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+  transition: transform 280ms ease;
+}
+
+.table-card:hover .llk-disc-bg-img {
+  transform: scale(1.16);
+}
+
+.llk-disc-bg-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle,
+    rgba(6, 14, 38, 0.44) 0%,
+    rgba(4, 10, 28, 0.78) 100%
+  );
+}
+
+.llk-disc-content {
+  position: relative;
+  z-index: 2;
+  gap: 2px;
+}
+
+.llk-disc-realm {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #FDE047;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(6, 13, 34, 0.66);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+}
+
+.llk-disc-content .qq-disc-map {
+  color: #FFFFFF;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.llk-disc-content .qq-disc-meta {
+  color: #DBEAFE;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+@media (max-width: 680px) {
+  .llk-board-stage.has-scenic-art .llk-tile-slot {
+    padding: 1.8px;
+  }
+
+  .llk-board-stage.has-scenic-art .llk-tile-face {
+    border-radius: 9px;
+    border-width: 1.8px;
+  }
+
+  .llk-corner-clasp {
+    width: 19px;
+    height: 19px;
+  }
+}
