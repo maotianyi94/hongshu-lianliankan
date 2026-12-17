@@ -6318,3 +6318,13 @@ body {
     color: #94A3B8;
   }
 }
+
+@media (min-width: 769px) {
+  .hall-game-channels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.game-channel-card.is-rush {
+  background: linear-gradient(120deg, #123567, #101a3c 80%);
+  border-color: #3c82c5;
+}
+.game-channel-card.is-rush:hover { border-color: #47e9ff; }
+.is-rush .game-new-tag { background: #ffdc38; color: #172d58; }

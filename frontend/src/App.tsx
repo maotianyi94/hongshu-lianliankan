@@ -33,6 +33,9 @@ import { RoomView } from './components/RoomView';
 import { QqtRoomView } from './components/QqtRoomView';
 import { sound } from './sound';
 
+const RaceRoom = React.lazy(() => import('./race/RaceRoom'));
+const raceUrl = () => location.hash === '#rush';
+
 const FUN_NICKNAMES = [
   '快乐小红薯',
   '糖泡小霸王',
@@ -153,6 +156,20 @@ function stripUserFromQqtLobby(prev: QqtLobbyState | null, userId?: string): Qqt
 export function App() {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [racing, setRacing] = useState(raceUrl);
+  useEffect(() => {
+    const route = () => setRacing(raceUrl());
+    window.addEventListener('hashchange', route);
+    return () => window.removeEventListener('hashchange', route);
+  }, []);
+  const exitRace = () => {
+    if (history.state?.scene === 'rush') history.back();
+    else {
+      history.replaceState(history.state, '', location.pathname + location.search);
+      setRacing(false);
+    }
+  };
+
   const [activeGame, setActiveGame] = useState<GameKind>(() => {
     const p = new URLSearchParams(window.location.search);
     return p.get('game') === 'qqt' ? 'qqt' : 'llk';
@@ -1007,7 +1024,7 @@ export function App() {
         <div className="loading-card">
           <RefreshCw size={28} className="spin-icon" />
           <h2>正在进入 红薯游戏大厅...</h2>
-          <p>正在加载《欢乐连连看》与《红薯堂》联机大厅</p>
+          <p>正在加载红薯游戏大厅</p>
         </div>
       </div>
     );
@@ -1031,7 +1048,8 @@ export function App() {
     );
   }
 
-  const inAnyRoom = Boolean(activeTable || activeQqtTable);
+  const inRace = racing && !isFirstEntry && !activeTable && !activeQqtTable;
+  const inAnyRoom = Boolean(activeTable || activeQqtTable || inRace);
 
   return (
     <div className={`app-shell ${inAnyRoom ? 'is-room-mode' : ''}`}>
@@ -1046,7 +1064,7 @@ export function App() {
                 <span className="hide-xs">红薯游戏大厅</span>
                 <span className="show-xs">红薯大厅</span>
               </h1>
-              <span className="qq-brand-sub">欢乐连连看 &amp; 红薯堂 · 多人实时联机</span>
+              <span className="qq-brand-sub">欢乐连连看 · 红薯堂 · 红薯飞车</span>
             </div>
           </div>
 
@@ -1103,7 +1121,11 @@ export function App() {
       )}
 
       <main className={`app-main ${inAnyRoom ? 'is-room-mode' : ''}`}>
-        {activeQqtTable ? (
+        {inRace ? (
+          <React.Suspense fallback={<button onClick={exitRace}>正在加载赛道 · 返回大厅</button>}>
+            <RaceRoom userId={me.userId} muted={muted} onSound={toggleSound} onExit={exitRace}/>
+          </React.Suspense>
+        ) : activeQqtTable ? (
           <QqtRoomView
             me={me}
             table={activeQqtTable}
@@ -1161,6 +1183,10 @@ export function App() {
           <LobbyView
             activeGame={activeGame}
             onSelectGame={handleSelectGameChannel}
+            onRace={() => {
+              history.pushState({ scene: 'rush' }, '', '#rush');
+              setRacing(true);
+            }}
             me={me}
             lobby={lobby}
             qqtLobby={qqtLobby}
@@ -1204,7 +1230,7 @@ export function App() {
             <form className="nickname-modal-body" onSubmit={handleSaveNickname}>
               <p className="nickname-tip">
                 {isFirstEntry
-                  ? '取一个响亮的游戏昵称即可畅玩《欢乐连连看》与《红薯堂》！获胜积分与大厅等级自动永久保存。'
+                  ? '取一个响亮的游戏昵称即可畅玩《欢乐连连看》《红薯堂》和《红薯飞车》！'
                   : '修改昵称后，您现有的积分、胜场与大厅等级头衔将完整保留。'}
               </p>
               <div className="nickname-input-group">
@@ -1287,9 +1313,13 @@ export function App() {
               </section>
 
               <section>
-                <h3>全大厅互通积分与等级头衔表</h3>
+                <h3>《红薯飞车》单人竞速</h3>
+                <p>自动加速，方向键转向，下键刹车。转向时按住 Shift 漂移集气，松开小喷。集满按空格喷射，驶过蓝色箭头可加速。手机使用屏幕按键。两圈冲线，最佳成绩保存在本浏览器，不计大厅积分。</p>
+              </section>
+              <section>
+                <h3>联机积分与等级头衔表</h3>
                 <p className="guide-sub">
-                  两款游戏共享同一套红薯游戏大厅积分与段位档案，获胜及击败对手均可赢取积分晋升头衔！
+                  《欢乐连连看》和《红薯堂》共享同一套红薯游戏大厅积分与段位档案，获胜及击败对手均可赢取积分晋升头衔！
                 </p>
                 <div className="levels-grid">
                   {lobby.levels.map((lv) => (

@@ -52,6 +52,31 @@ class SoundEngine {
     osc.stop(now + duration + 0.02);
   }
 
+  startEngine() {
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const motor = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    motor.type = 'sawtooth';
+    filter.frequency.value = 260;
+    gain.gain.value = 0;
+    motor.connect(filter).connect(gain).connect(ctx.destination);
+    motor.start();
+    return {
+      drive: (speed: number, sliding: boolean) => {
+        const rpm = 40 + speed * 1.45 + (speed % 16) * 2;
+        motor.frequency.setTargetAtTime(rpm, ctx.currentTime, .065);
+        filter.frequency.setTargetAtTime(sliding ? 1000 : 260 + speed * 3, ctx.currentTime, .05);
+        gain.gain.setTargetAtTime(this.muted ? 0 : .024 + speed * .00025, ctx.currentTime, .03);
+      },
+      stop: () => {
+        gain.gain.setTargetAtTime(0, ctx.currentTime, .01);
+        motor.stop(ctx.currentTime + .05);
+      },
+    };
+  }
+
   playSelect() {
     this.playTone(660, 0.07, 'triangle', 0.12);
   }
