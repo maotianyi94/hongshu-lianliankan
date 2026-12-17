@@ -39,6 +39,7 @@ import {
 } from '../types';
 import { findClientLinkPath } from '../clientPathfinder';
 import { GameBoard } from './GameBoard';
+import { BombPropArt, ChibiAvatar, ShufflePropArt } from './ArcadeArt';
 import { sound } from '../sound';
 import { buildTableShareUrl } from '../api';
 
@@ -843,8 +844,8 @@ export const RoomView: React.FC<RoomViewProps> = ({
                 className={`qq-prop-slot is-bomb ${isWaiting ? 'is-preview' : ''}`}
                 title="自动炸除一对相同方块并重置 60 秒倒计时（快捷键 1 或 B）"
               >
-                <span className="qq-prop-icon">
-                  <Bomb size={17} />
+                <span className="qq-prop-icon is-art-icon">
+                  <BombPropArt size={28} />
                 </span>
                 <span className="qq-prop-meta">
                   <strong>
@@ -864,8 +865,8 @@ export const RoomView: React.FC<RoomViewProps> = ({
                 className={`qq-prop-slot is-shuffle ${isWaiting ? 'is-preview' : ''}`}
                 title="随机重排剩余全部方块（快捷键 2 或 R）"
               >
-                <span className="qq-prop-icon">
-                  <Shuffle size={17} />
+                <span className="qq-prop-icon is-art-icon">
+                  <ShufflePropArt size={28} />
                 </span>
                 <span className="qq-prop-meta">
                   <strong>
@@ -1020,12 +1021,7 @@ export const RoomView: React.FC<RoomViewProps> = ({
                     </div>
 
                     <div className="qq-booth-user">
-                      <div
-                        className="qq-booth-avatar"
-                        style={{ background: seat.badgeColor }}
-                      >
-                        {seat.name.slice(0, 1).toUpperCase()}
-                      </div>
+                      <ChibiAvatar seed={seat.userId} seatIndex={idx} size={32} />
                       <div className="qq-booth-userinfo">
                         <strong className="qq-booth-username">{seat.name}</strong>
                         <span className="qq-booth-title">{seat.title}</span>
@@ -1077,9 +1073,7 @@ export const RoomView: React.FC<RoomViewProps> = ({
           {/* 顶部个人战绩与观战席概览 */}
           <div className="qq-my-card">
             <div className="qq-my-card-row">
-              <div className="qq-my-avatar" style={{ background: me.badgeColor }}>
-                {me.name.slice(0, 1).toUpperCase()}
-              </div>
+              <ChibiAvatar seed={me.userId} seatIndex={table.mySeatIndex >= 0 ? table.mySeatIndex : undefined} size={42} />
               <div className="qq-my-meta">
                 <div className="qq-my-name-line">
                   <strong>{me.name}</strong>

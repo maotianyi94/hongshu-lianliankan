@@ -1,19 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Bomb,
   Check,
   Crown,
   Eye,
   Flame,
-  Grid,
   Link2,
   MessageCircle,
   Play,
+  Plus,
   Send,
   Sparkles,
   Swords,
   Trophy,
-  UserPlus,
   Users,
 } from 'lucide-react';
 import {
@@ -27,6 +25,13 @@ import {
   UserProfile,
 } from '../types';
 import { buildTableShareUrl } from '../api';
+import {
+  ChibiAvatar,
+  LlkChannelArt,
+  QqtChannelArt,
+  ShufflePropArt,
+  SugarBubbleArt,
+} from './ArcadeArt';
 
 interface LobbyViewProps {
   activeGame: GameKind;
@@ -43,11 +48,8 @@ interface LobbyViewProps {
   onToast: (msg: string, type?: 'info' | 'warn' | 'success') => void;
 }
 
-const SEAT_LABELS = ['1号位', '2号位', '3号位', '4号位', '5号位', '6号位'];
+const SEAT_LABELS = ['1号席', '2号席', '3号席', '4号席', '5号席', '6号席'];
 
-/**
- * 环绕圆桌的单个圆形座椅节点（6个钟点方位：12点、2点、4点、6点、8点、10点）
- */
 const RoundSeatSlot: React.FC<{
   table: LobbyTableSummary;
   seatIndex: number;
@@ -68,8 +70,13 @@ const RoundSeatSlot: React.FC<{
           table.status === 'playing' ? ' · 激战中' : seat.ready ? ' · 已准备' : ' · 等待准备'
         }`}
       >
-        <div className="round-seat-stool" style={{ background: seat.badgeColor }}>
-          <span className="round-seat-initial">{seat.name.slice(0, 1).toUpperCase()}</span>
+        <div className="round-seat-stool is-avatar-stool">
+          <ChibiAvatar
+            seed={seat.userId}
+            seatIndex={seatIndex}
+            isBot={Boolean(seat.isBot)}
+            size={42}
+          />
           {table.status === 'playing' ? (
             <span className="round-seat-badge badge-playing" aria-label="对局中">
               <Flame size={10} />
@@ -96,13 +103,13 @@ const RoundSeatSlot: React.FC<{
       title={
         locked
           ? `${table.name}正在对局中，点击进入观战`
-          : `点击坐下 ${table.name} ${SEAT_LABELS[seatIndex]}`
+          : `点击入座 ${table.name} ${SEAT_LABELS[seatIndex]}`
       }
     >
       <div className="round-seat-stool">
-        <UserPlus size={15} />
+        <Plus size={15} strokeWidth={2.6} />
       </div>
-      <span className="round-seat-label">{locked ? '对局中' : SEAT_LABELS[seatIndex]}</span>
+      <span className="round-seat-label">{locked ? '观战' : SEAT_LABELS[seatIndex]}</span>
     </button>
   );
 };
@@ -189,7 +196,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   return (
     <div className="hall-layout">
-      {/* 经典红薯游戏大厅 · 顶部双游戏频道目录切换台（跨全栏展示） */}
+      {/* 顶部双游戏精品频道卡片 */}
       <div className="hall-game-channels" role="tablist" aria-label="选择游戏频道">
         <button
           type="button"
@@ -198,17 +205,17 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           onClick={() => onSelectGame('llk')}
           className={`game-channel-card is-llk ${activeGame === 'llk' ? 'is-active' : ''}`}
         >
-          <div className="game-channel-icon icon-llk" aria-hidden="true">
-            <Grid size={24} />
+          <div className="game-channel-art">
+            <LlkChannelArt />
           </div>
           <div className="game-channel-info">
             <div className="game-channel-title-row">
               <strong>欢乐连连看</strong>
               <span className="game-channel-pill">
-                {lobby.tables.length} 桌 · {llkSeatedTotal} 人在桌
+                {lobby.tables.length} 桌 · {llkSeatedTotal} 人在线
               </span>
             </div>
-            <p>16 张特色水晶地图 · 60秒生死连击 · 炸弹乱序同台竞速</p>
+            <p>16 张水晶地形 · 60秒生死连击 · 炸弹乱序同台竞速</p>
           </div>
         </button>
 
@@ -219,23 +226,23 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           onClick={() => onSelectGame('qqt')}
           className={`game-channel-card is-qqt ${activeGame === 'qqt' ? 'is-active' : ''}`}
         >
-          <div className="game-channel-icon icon-qqt" aria-hidden="true">
-            <Bomb size={24} />
+          <div className="game-channel-art">
+            <QqtChannelArt />
           </div>
           <div className="game-channel-info">
             <div className="game-channel-title-row">
               <strong>红薯堂</strong>
-              <span className="game-new-tag">火爆新游</span>
+              <span className="game-new-tag">2.5D 糖泡战</span>
               <span className="game-channel-pill">
-                {qqtLobby.tables.length} 桌 · {qqtSeatedTotal} 人在桌
+                {qqtLobby.tables.length} 桌 · {qqtSeatedTotal} 人在线
               </span>
             </div>
-            <p>经典 QQ堂 糖泡大乱斗 · 炸箱捡药水溜冰鞋 · 困泡踩破 &amp; AI陪练</p>
+            <p>致敬经典 QQ堂 · 包子铺/糖果屋8大立体地图 · 困泡踩破 &amp; AI陪练</p>
           </div>
         </button>
       </div>
 
-      {/* 移动端专属顶部分栏切换器（桌面端自动隐藏，双栏并排展示） */}
+      {/* 移动端分栏切换 */}
       <div className="mobile-section-tabs" role="tablist" aria-label="大厅视图切换">
         <button
           type="button"
@@ -251,7 +258,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           className={`mobile-seg-btn ${mobileTab === 'chat' ? 'is-active' : ''}`}
         >
           <MessageCircle size={15} />
-          <span>实时喊话 ({lobbyChats.length})</span>
+          <span>大厅聊天 ({lobbyChats.length})</span>
         </button>
         <button
           type="button"
@@ -259,11 +266,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           className={`mobile-seg-btn ${mobileTab === 'rank' ? 'is-active' : ''}`}
         >
           <Trophy size={15} />
-          <span>战绩榜单</span>
+          <span>风云榜单</span>
         </button>
       </div>
 
-      {/* 左侧主大厅 6 人圆桌区 */}
+      {/* 左侧主大厅 12 张 6 人立体牌桌区 */}
       <section className={`hall-main ${mobileTab !== 'tables' ? 'is-mobile-hidden' : ''}`}>
         <div className={`hall-toolbar ${isQqt ? 'is-qqt-toolbar' : ''}`}>
           <div className="hall-toolbar-left">
@@ -273,7 +280,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               onClick={onQuickJoin}
               className="btn-arcade btn-primary"
             >
-              <Play size={17} />
+              <Play size={16} />
               <span>{isQqt ? '快速进入红薯堂' : '快速入座连连看'}</span>
             </button>
 
@@ -311,7 +318,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               type="number"
               min={1}
               max={currentTables.length}
-              placeholder="输入桌号 1-12"
+              placeholder="桌号 1-12"
               value={jumpInput}
               onChange={(e) => setJumpInput(e.target.value)}
               className="hall-jump-input"
@@ -322,7 +329,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           </form>
         </div>
 
-        {/* 12 张 6 人经典圆桌网格 */}
         <div className="hall-tables-grid">
           {filteredTables.map((table) => {
             const isLockedOrFull = table.isFull || table.status === 'playing';
@@ -346,7 +352,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   <div className="table-status-wrap">
                     {table.spectatorCount > 0 && (
                       <span className="spectator-count-pill" title="当前观战人数">
-                        <Eye size={13} />
+                        <Eye size={12} />
                         {table.spectatorCount}
                       </span>
                     )}
@@ -362,13 +368,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       {table.status === 'playing'
                         ? '激战中'
                         : table.isFull
-                        ? `已满 ${table.maxSeats}/${table.maxSeats}`
-                        : `等待中 ${table.seatedCount}/${table.maxSeats}`}
+                        ? `满席 ${table.maxSeats}/${table.maxSeats}`
+                        : `等待 ${table.seatedCount}/${table.maxSeats}`}
                     </span>
                   </div>
                 </header>
 
-                {/* 经典 QQ 游戏大厅 6 座环绕圆桌 */}
                 <div className={`qq-round-arena ${isQqt ? 'is-qqt-arena' : ''}`}>
                   <svg
                     className="qq-round-spokes"
@@ -380,62 +385,38 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       cx="160"
                       cy="132"
                       rx="108"
-                      ry="90"
+                      ry="88"
                       fill="none"
-                      stroke={isQqt ? '#FECDD3' : '#BFDBFE'}
-                      strokeWidth="1.8"
-                      strokeDasharray="5 5"
+                      stroke={isQqt ? 'rgba(251, 113, 133, 0.25)' : 'rgba(96, 165, 250, 0.25)'}
+                      strokeWidth="1.6"
+                      strokeDasharray="4 5"
                     />
-                    <line
-                      x1="160"
-                      y1="41"
-                      x2="160"
-                      y2="223"
-                      stroke={isQqt ? '#FFE4E6' : '#DBEAFE'}
-                      strokeWidth="2"
-                    />
-                    <line
-                      x1="53"
-                      y1="86"
-                      x2="267"
-                      y2="178"
-                      stroke={isQqt ? '#FFE4E6' : '#DBEAFE'}
-                      strokeWidth="2"
-                    />
-                    <line
-                      x1="267"
-                      y1="86"
-                      x2="53"
-                      y2="178"
-                      stroke={isQqt ? '#FFE4E6' : '#DBEAFE'}
-                      strokeWidth="2"
+                    <circle
+                      cx="160"
+                      cy="132"
+                      r="64"
+                      fill={isQqt ? 'rgba(225, 29, 72, 0.08)' : 'rgba(37, 99, 235, 0.1)'}
                     />
                   </svg>
 
-                  {/* 中央立体圆桌桌面 */}
                   <div
                     className={`qq-round-disc ${isQqt ? 'is-qqt-disc' : ''} ${
                       table.status === 'playing' ? 'is-playing' : ''
                     }`}
                   >
                     <div className="qq-round-disc-inner">
-                      {isQqt ? (
-                        <Bomb size={18} className="qq-table-icon" />
-                      ) : (
-                        <Swords size={18} className="qq-table-icon" />
-                      )}
+                      <div className="qq-disc-art">
+                        {isQqt ? <SugarBubbleArt size={24} /> : <ShufflePropArt size={24} />}
+                      </div>
                       <strong className="qq-disc-map">{table.mapName}</strong>
                       <span className="qq-disc-meta">
                         {table.status === 'playing'
-                          ? '激战对局中'
-                          : isQqt
-                          ? `糖泡战 · ${table.seatedCount}/${table.maxSeats}人`
-                          : `${table.totalPairs}对 · ${table.seatedCount}/${table.maxSeats}人`}
+                          ? '实时激战中'
+                          : `${table.seatedCount}/${table.maxSeats} 人入座`}
                       </span>
                     </div>
                   </div>
 
-                  {/* 6 个环绕圆凳座位 */}
                   {table.seats.map((seat, idx) => (
                     <RoundSeatSlot
                       key={idx}
@@ -467,7 +448,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       className="table-btn table-btn-spectate-primary"
                     >
                       <Eye size={14} />
-                      <span>{table.isFull ? '满桌 · 去观战' : '对局中 · 观战'}</span>
+                      <span>{table.isFull ? '满桌 · 观战' : '激战 · 观战'}</span>
                     </button>
                   )}
 
@@ -477,7 +458,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       disabled={busy}
                       onClick={() => onSpectate(table.id)}
                       className="table-btn table-btn-ghost"
-                      title="以观战者身份进入该桌"
                     >
                       <Eye size={14} />
                       <span>观战</span>
@@ -488,7 +468,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                     type="button"
                     onClick={() => copyTableUrl(table.id)}
                     className="table-btn table-btn-ghost"
-                    title="复制该桌专属URL链接"
+                    title="复制该桌专属直达链接"
                   >
                     <Link2 size={14} />
                   </button>
@@ -499,13 +479,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         </div>
       </section>
 
-      {/* 右侧个人成长档案、实时喊话与全服积分榜 */}
+      {/* 右侧个人 Q 版英雄档案、大厅聊天与积分风云榜 */}
       <aside className={`hall-sidebar ${mobileTab === 'tables' ? 'is-mobile-hidden' : ''}`}>
         <div className={`profile-card ${mobileTab === 'chat' ? 'is-mobile-hidden' : ''}`}>
           <div className="profile-card-top">
-            <div className="profile-avatar-lg" style={{ background: me.badgeColor }}>
-              {me.name.slice(0, 1).toUpperCase()}
-            </div>
+            <ChibiAvatar seed={me.userId} size={56} className="profile-chibi-frame" />
             <div className="profile-title-col">
               <div className="profile-name-row">
                 <h2 className="profile-name">{me.name}</h2>
@@ -514,10 +492,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 </span>
               </div>
               <p className="profile-points-line">
-                当前积分：<strong>{me.points}</strong>
+                积分 <strong>{me.points}</strong>
                 {me.nextTitle
-                  ? ` · 距 Lv.${me.level + 1}【${me.nextTitle}】差 ${me.pointsToNext} 分`
-                  : ' · 已达最高神级'}
+                  ? ` · 距【${me.nextTitle}】差 ${me.pointsToNext} 分`
+                  : ' · 已登顶最高神级'}
               </p>
             </div>
           </div>
@@ -529,83 +507,79 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           <div className="profile-stats-grid">
             <div className="stat-box">
               <span className="stat-val">{me.wins}</span>
-              <span className="stat-lbl">获胜场次</span>
+              <span className="stat-lbl">胜场</span>
             </div>
             <div className="stat-box">
               <span className="stat-val">{winRate}</span>
-              <span className="stat-lbl">总胜率</span>
+              <span className="stat-lbl">胜率</span>
             </div>
             <div className="stat-box">
               <span className="stat-val">{me.bestCombo}</span>
-              <span className="stat-lbl">最高连击/击败</span>
+              <span className="stat-lbl">最高连击</span>
             </div>
             <div className="stat-box">
               <span className="stat-val">
                 {me.fastestWinSec != null ? `${me.fastestWinSec}s` : '--'}
               </span>
-              <span className="stat-lbl">最快获胜</span>
+              <span className="stat-lbl">最快纪录</span>
             </div>
           </div>
 
           <div className="rules-mini-card">
             <div className="rules-mini-title">
-              <Sparkles size={15} />
-              <span>{isQqt ? '红薯堂（QQ堂）玩法速览' : '欢乐连连看玩法速览'}</span>
+              <Sparkles size={14} />
+              <span>{isQqt ? '《红薯堂》核心操作与规则' : '《欢乐连连看》核心规则'}</span>
             </div>
             {isQqt ? (
               <ul className="rules-mini-list">
                 <li>
-                  <strong>操作：</strong>方向键/WASD 走位，<strong>空格键</strong>放糖泡，<strong>1/E</strong> 用救命针自救（手机带虚拟摇杆）
+                  <strong>走位放泡：</strong><code>WASD/方向键</code> 移动，<code>空格</code> 放糖泡，<code>1/E</code> 救命针自救
                 </li>
                 <li>
-                  <strong>困泡与踩破：</strong>被糖浆波及会困在巨型糖泡里，<strong>对手走过去碰触即可踩破击败</strong>！
+                  <strong>困泡踩破：</strong>水柱命中会困在巨型糖泡里，<strong>对手走过去碰触即可踩破击败</strong>
                 </li>
                 <li>
-                  <strong>经典道具：</strong>炸碎包子笼/礼盒随机掉落 <strong>糖泡(+数量)、药水(+威力)、溜冰鞋(+移速)、紫药水、救命针</strong>
+                  <strong>道具发育：</strong>炸开蒸笼/蛋糕/木桶掉落 <strong>糖泡、威力药水、溜冰鞋、救命针</strong>
                 </li>
                 <li>
-                  <strong>联机与AI：</strong>支持 2~6 人真人联机，也可一键添加 <strong>AI机器人陪练</strong>，单人准备即刻开战！
+                  <strong>联机 &amp; AI：</strong>支持 2~6 人真人联机，也可一键添加智能 AI 机器人陪练
                 </li>
               </ul>
             ) : (
               <ul className="rules-mini-list">
                 <li>
-                  圆桌最多 <strong>6人同台</strong>，在座全部准备即开局（1~6人）
+                  <strong>圆桌开战：</strong>每桌最多 6 人，在座全部准备即刻发牌开局
                 </li>
                 <li>
-                  内置 <strong>{lobby.maps.length} 张特色地图</strong>，支持一键随机抽图
+                  <strong>特色地形：</strong>内置 {lobby.maps.length} 张水晶地图，支持筛选与随机抽图
                 </li>
                 <li>
-                  开局自动赠送 <strong>2个炸弹 + 1个乱序</strong> 道具
+                  <strong>免费道具：</strong>开局自动获赠 <strong>炸弹 ×2</strong> 与 <strong>乱序 ×1</strong>
                 </li>
                 <li>
-                  <strong>60秒倒计时</strong>内必须消除一对，获胜赢积分升级
+                  <strong>60秒限时：</strong>每次消除自动重置 60 秒倒计时，获胜赢积分晋升段位
                 </li>
               </ul>
             )}
           </div>
         </div>
 
-        {/* 大厅公共实时对话面板 */}
         <div className={`lobby-chat-card ${mobileTab === 'rank' ? 'is-mobile-hidden' : ''}`}>
           <div className="leaderboard-header">
-            <MessageCircle size={18} className="chat-title-icon" />
-            <h3>大厅实时喊话</h3>
+            <MessageCircle size={17} className="chat-title-icon" />
+            <h3>大厅实时聊天</h3>
           </div>
 
           <div ref={lobbyChatBoxRef} className="chat-messages-box lobby-chat-scroll">
             {lobbyChats.length === 0 ? (
-              <p className="chat-empty-hint">点击下方快捷语或输入文字，招呼大家上桌开战吧！</p>
+              <p className="chat-empty-hint">点击下方快捷语或输入文字，招呼伙伴上桌切磋吧！</p>
             ) : (
               lobbyChats.map((msg) => {
                 const isMe = msg.userId === me.userId;
                 return (
                   <div key={msg.id} className={`chat-bubble-row ${isMe ? 'is-mine' : ''}`}>
                     <div className="chat-bubble-meta">
-                      <span
-                        className="chat-mini-lvl"
-                        style={{ background: msg.badgeColor }}
-                      >
+                      <span className="chat-mini-lvl" style={{ background: msg.badgeColor }}>
                         Lv.{msg.level}
                       </span>
                       <strong className="chat-sender-name">{msg.name}</strong>
@@ -619,7 +593,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           </div>
 
           <div className="quick-phrases-box">
-            <span className="quick-phrases-label">快捷对话：</span>
             <div className="quick-chat-chips">
               {DEFAULT_QUICK_PHRASES.slice(0, 3).map((phrase) => (
                 <button
@@ -642,12 +615,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               id="lobby-chat-input"
               type="text"
               maxLength={80}
-              placeholder="输入对话，回车发送..."
+              placeholder="输入聊天内容，回车发送..."
               value={lobbyChatText}
               onChange={(e) => setLobbyChatText(e.target.value)}
             />
-            <button type="submit" className="btn-arcade btn-chat-send" aria-label="发送大厅消息">
-              <Send size={14} />
+            <button type="submit" className="btn-arcade btn-chat-send">
+              <Send size={13} />
               <span>发送</span>
             </button>
           </form>
@@ -655,11 +628,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
         <div className={`leaderboard-card ${mobileTab === 'chat' ? 'is-mobile-hidden' : ''}`}>
           <div className="leaderboard-header">
-            <Trophy size={18} className="trophy-icon" />
+            <Trophy size={17} className="trophy-icon" />
             <h3>红薯大厅积分风云榜</h3>
           </div>
           {leaderboard.length === 0 ? (
-            <p className="leaderboard-empty">虚位以待，快去赢下第一局登上榜首！</p>
+            <p className="leaderboard-empty">虚位以待，快去赢下首胜登顶风云榜！</p>
           ) : (
             <ul className="leaderboard-list">
               {leaderboard.map((item) => (
@@ -668,11 +641,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   className={`leaderboard-row ${item.userId === me.userId ? 'is-me' : ''}`}
                 >
                   <span className={`rank-num rank-${item.rank}`}>
-                    {item.rank <= 3 ? <Crown size={14} /> : item.rank}
+                    {item.rank <= 3 ? <Crown size={13} /> : item.rank}
                   </span>
+                  <ChibiAvatar seed={item.userId} size={32} />
                   <div className="lb-user-info">
                     <span className="lb-name">{item.name}</span>
-                    <span className="lb-level" style={{ color: item.badgeColor }}>
+                    <span className="lb-level">
                       Lv.{item.level} {item.title}
                     </span>
                   </div>

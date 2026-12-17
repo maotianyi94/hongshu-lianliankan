@@ -6,7 +6,6 @@ import {
   ArrowRight,
   ArrowUp,
   Award,
-  Bomb,
   Bot,
   Check,
   ChevronDown,
@@ -16,14 +15,11 @@ import {
   Dices,
   Edit3,
   Eye,
-  Flame,
-  Gamepad2,
   Grid,
   HelpCircle,
   MapPin,
   MessageCircle,
   Send,
-  Shield,
   Sparkles,
   Trash2,
   UserPlus,
@@ -31,7 +27,6 @@ import {
   VolumeX,
   Wifi,
   X,
-  Zap,
 } from 'lucide-react';
 import {
   ChatMessage,
@@ -45,6 +40,14 @@ import {
   SeatInfo,
   UserProfile,
 } from '../types';
+import {
+  ChibiAvatar,
+  NeedlePropArt,
+  PotionStatArt,
+  SkateStatArt,
+  SugarBubbleArt,
+} from './ArcadeArt';
+import { createQqtRenderFxState, renderQqtWorld25D } from './qqtCanvasRenderer';
 import { sound } from '../sound';
 import { buildTableShareUrl } from '../api';
 
@@ -78,109 +81,6 @@ interface QqtRoomViewProps {
   onSendChat: (text: string) => void;
   onToast: (msg: string, type?: 'info' | 'warn' | 'success') => void;
 }
-
-interface ThemeColors {
-  floorA: string;
-  floorB: string;
-  wallTop: string;
-  wallSide: string;
-  softTop: string;
-  softSide: string;
-  softAccent: string;
-  chestTop: string;
-  chestRibbon: string;
-}
-
-const QQT_THEMES: Record<string, ThemeColors> = {
-  baozi: {
-    floorA: '#F5EFE6',
-    floorB: '#E8DFD1',
-    wallTop: '#475569',
-    wallSide: '#1E293B',
-    softTop: '#FDE68A',
-    softSide: '#D97706',
-    softAccent: '#FFFFFF',
-    chestTop: '#FB7185',
-    chestRibbon: '#FEF08A',
-  },
-  candy: {
-    floorA: '#FFF1F2',
-    floorB: '#FFE4E6',
-    wallTop: '#78350F',
-    wallSide: '#451A03',
-    softTop: '#F9A8D4',
-    softSide: '#DB2777',
-    softAccent: '#FFFFFF',
-    chestTop: '#38BDF8',
-    chestRibbon: '#FDE047',
-  },
-  snow: {
-    floorA: '#EFF6FF',
-    floorB: '#DBEAFE',
-    wallTop: '#38BDF8',
-    wallSide: '#0369A1',
-    softTop: '#BAE6FD',
-    softSide: '#0284C7',
-    softAccent: '#FFFFFF',
-    chestTop: '#A855F7',
-    chestRibbon: '#FDE047',
-  },
-  pirate: {
-    floorA: '#FEF3C7',
-    floorB: '#FDE68A',
-    wallTop: '#334155',
-    wallSide: '#0F172A',
-    softTop: '#D97706',
-    softSide: '#92400E',
-    softAccent: '#FDE047',
-    chestTop: '#EF4444',
-    chestRibbon: '#FACC15',
-  },
-  arena: {
-    floorA: '#F8FAFC',
-    floorB: '#E2E8F0',
-    wallTop: '#3B82F6',
-    wallSide: '#1E3A8A',
-    softTop: '#FDBA74',
-    softSide: '#EA580C',
-    softAccent: '#FFF7ED',
-    chestTop: '#E11D48',
-    chestRibbon: '#FDE047',
-  },
-  factory: {
-    floorA: '#E2E8F0',
-    floorB: '#CBD5E1',
-    wallTop: '#475569',
-    wallSide: '#0F172A',
-    softTop: '#94A3B8',
-    softSide: '#475569',
-    softAccent: '#38BDF8',
-    chestTop: '#F59E0B',
-    chestRibbon: '#FEF08A',
-  },
-  desert: {
-    floorA: '#FEF9C3',
-    floorB: '#FEF08A',
-    wallTop: '#B45309',
-    wallSide: '#78350F',
-    softTop: '#FBBF24',
-    softSide: '#D97706',
-    softAccent: '#FEF3C7',
-    chestTop: '#8B5CF6',
-    chestRibbon: '#FDE047',
-  },
-  forest: {
-    floorA: '#ECFDF5',
-    floorB: '#D1FAE5',
-    wallTop: '#166534',
-    wallSide: '#052E16',
-    softTop: '#4ADE80',
-    softSide: '#16A34A',
-    softAccent: '#DCFCE7',
-    chestTop: '#F43F5E',
-    chestRibbon: '#FDE047',
-  },
-};
 
 const DIR_VECTORS: Record<QqtDirection, [number, number]> = {
   up: [0, -1],
@@ -282,6 +182,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const gameRef = useRef<QqtActiveGameView | null>(table.game);
+  const fxStateRef = useRef(createQqtRenderFxState());
   const pressedDirsRef = useRef<QqtDirection[]>([]);
   const touchDirRef = useRef<QqtDirection | null>(null);
   const localPosRef = useRef<{ x: number; y: number; facing: QqtDirection } | null>(null);
@@ -299,7 +200,6 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
   gameRef.current = table.game;
   const tableChats = table.chats || [];
 
-  // 1000ms 时钟用于倒计时秒数与聊天气泡超时
   useEffect(() => {
     const timer = window.setInterval(() => {
       setNowTick(Date.now() + serverClockOffset);
@@ -307,7 +207,6 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
     return () => window.clearInterval(timer);
   }, [serverClockOffset]);
 
-  // 收到新聊天播放清脆提示音
   useEffect(() => {
     const newest = tableChats.length > 0 ? tableChats[tableChats.length - 1] : null;
     if (!newest) return;
@@ -334,7 +233,6 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
   const recentBubbleRef = useRef<Record<string, ChatMessage>>({});
   recentBubbleRef.current = recentBubbleByUser;
 
-  // 开局初始化本地预测坐标与开局音效
   useEffect(() => {
     const curUid = table.game?.matchUid || null;
     if (curUid && curUid !== lastMatchUidRef.current) {
@@ -344,6 +242,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
       touchDirRef.current = null;
       setActiveTouchDir(null);
       renderPosMapRef.current = {};
+      fxStateRef.current = createQqtRenderFxState();
       const myGp = table.game?.players[me.userId];
       if (myGp) {
         localPosRef.current = { x: myGp.x, y: myGp.y, facing: myGp.facing || 'down' };
@@ -359,7 +258,6 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
     }
   }, [table.game?.matchUid, table.game, me.userId]);
 
-  // 服务端坐标偏差过大时平滑纠偏，同时触发糖泡爆炸/吃道具/被困/踩爆音效
   useEffect(() => {
     const g = table.game;
     if (!g) return;
@@ -375,7 +273,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
         }
       }
 
-      const picked = (myGp.maxBubbles - 1) + (myGp.power - 1) + (myGp.speedLevel - 1);
+      const picked = myGp.maxBubbles - 1 + (myGp.power - 1) + (myGp.speedLevel - 1);
       if (picked > sfxTrackRef.current.myItems) {
         sound.playPickupItem();
       }
@@ -399,7 +297,6 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
     sfxTrackRef.current.totalKos = totalKos;
   }, [table.version, table.game, me.userId]);
 
-  // 结算音效
   useEffect(() => {
     const res = table.lastResult;
     if (!res || celebratedResultRef.current === res.matchUid) return;
@@ -443,7 +340,6 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
     onSendInput({ useNeedle: true }, false);
   }, [me.userId, onSendInput]);
 
-  // 键盘控制：WASD / 方向键移动，空格 / J 放糖泡，1 / E 使用救命针
   useEffect(() => {
     const keyToDir = (key: string): QqtDirection | null => {
       const k = key.toLowerCase();
@@ -499,7 +395,6 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
     };
   }, [table.status, triggerPlaceBubble, triggerUseNeedle]);
 
-  // 高频输入同步循环（移动时每 60ms 同步一次坐标与方向，松开方向键立即发送停止帧）
   useEffect(() => {
     if (table.status !== 'playing' || !isActivelyPlaying) return;
     let lastSentDir: QqtDirection | null = null;
@@ -538,7 +433,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
     [maps, table.mapId]
   );
 
-  // ==================== 60 FPS 高清 Canvas 渲染引擎（支持 Waiting 地形预览 & Playing 实时激战） ====================
+  // 60 FPS 2.5D 高清立体世界渲染循环
   useEffect(() => {
     let rafId = 0;
     let lastFrameTs = performance.now();
@@ -563,7 +458,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
           }
         }
 
-        renderQqtCanvas(
+        renderQqtWorld25D(
           canvas,
           g,
           currentMap,
@@ -571,6 +466,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
           localPosRef.current,
           renderPosMapRef.current,
           recentBubbleRef.current,
+          fxStateRef.current,
           Date.now() + serverClockOffset,
           dtSec
         );
@@ -650,7 +546,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
 
   return (
     <div className="qq-room-window is-qqt-room">
-      {/* ==================== 1. 红薯堂顶部一体化金属水晶标题栏 ==================== */}
+      {/* 1. 房间顶栏 */}
       <header className="qq-room-titlebar is-qqt-titlebar">
         <div className="qq-titlebar-left">
           <button
@@ -666,7 +562,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
 
           <div className="qq-room-brand">
             <span className="qq-room-emblem is-qqt-emblem">
-              <Bomb size={16} />
+              <SugarBubbleArt size={20} />
             </span>
             <h1 className="qq-room-heading">
               <span className="hide-xs">红薯堂 · </span>
@@ -689,7 +585,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
               type="button"
               onClick={() => setShowMapModal(true)}
               className="qq-map-capsule is-clickable"
-              title="点击切换红薯堂 8 张经典主题地图"
+              title="点击切换红薯堂 8 张 2.5D 经典主题地图"
             >
               <MapPin size={13} />
               <span className="qq-map-capsule-name">{table.mapName}</span>
@@ -758,10 +654,9 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
         </div>
       )}
 
-      {/* ==================== 2. 左主竞技场 + 右聊天互动栏 ==================== */}
+      {/* 2. 左主 2.5D 竞技场 + 右聊天互动栏 */}
       <div className="qq-room-body">
         <section className="qq-arena-zone is-qqt-arena-zone" aria-label="红薯堂对战竞技场">
-          {/* 顶部时间与实时人物属性槽 */}
           <div className="qq-time-strip">
             {!isWaiting && table.game ? (
               <>
@@ -782,16 +677,16 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                   {myGamePlayer && (
                     <>
                       <span className="qqt-stat-pill is-bubble" title="糖泡数量上限">
-                        泡 <strong>{myGamePlayer.maxBubbles}</strong>
+                        <SugarBubbleArt size={14} />
+                        <strong>×{myGamePlayer.maxBubbles}</strong>
                       </span>
-                      <span className="qqt-stat-pill is-power" title="糖泡十字爆炸威力">
-                        威 <strong>{myGamePlayer.power}</strong>
+                      <span className="qqt-stat-pill is-power" title="糖泡十字水柱威力">
+                        <PotionStatArt size={14} />
+                        <strong>×{myGamePlayer.power}</strong>
                       </span>
                       <span className="qqt-stat-pill is-speed hide-xs" title="溜冰鞋移动速度等级">
-                        速 <strong>Lv.{myGamePlayer.speedLevel}</strong>
-                      </span>
-                      <span className="qqt-stat-pill is-ko hide-xs" title="本局击败人数">
-                        击败 <strong>{myGamePlayer.kos}</strong>
+                        <SkateStatArt size={14} />
+                        <strong>Lv.{myGamePlayer.speedLevel}</strong>
                       </span>
                     </>
                   )}
@@ -805,9 +700,9 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
             ) : (
               <div className="qq-time-standby">
                 <div className="qq-time-label">
-                  <Gamepad2 size={14} />
-                  <span>红薯堂 13×11 经典竞技场</span>
-                  <em className="hide-xs">· 炸箱捡糖泡/药水/溜冰鞋 · 踩破对手困泡即击败</em>
+                  <Sparkles size={14} />
+                  <span>2.5D 经典糖泡竞技场</span>
+                  <em className="hide-xs">· 炸箱吃糖泡/药水/溜冰鞋 · 踩破对手困泡即击败</em>
                 </div>
                 <div className="qq-time-tube">
                   <div className="qq-time-fill is-standby" />
@@ -819,9 +714,8 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
             )}
           </div>
 
-          {/* 中央 13x11 60FPS 高清糖泡竞技场 Canvas + 等待态居中准备面板 */}
+          {/* 2.5D 立体建筑糖泡竞技场 */}
           <div className={`qq-board-shell qqt-canvas-shell ${isWaiting ? 'is-waiting' : 'is-playing'}`}>
-            {/* 被困在糖泡中时的醒目自救闪烁提示 */}
             {!isWaiting && myGamePlayer?.state === 'trapped' && (
               <div className="qqt-trapped-banner">
                 <Sparkles size={15} />
@@ -836,8 +730,8 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
             <div className="qqt-stage-frame">
               <canvas
                 ref={canvasRef}
-                width={780}
-                height={660}
+                width={832}
+                height={728}
                 className="qqt-arena-canvas"
               />
 
@@ -846,7 +740,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                   <div className="qq-ready-dialog is-qqt-dialog">
                     <div className="qq-ready-map-head">
                       <div className="qq-ready-map-info">
-                        <span className="qq-ready-kicker">红薯堂经典主题地图</span>
+                        <span className="qq-ready-kicker">当前 2.5D 立体主题地图</span>
                         <div className="qq-ready-map-title">
                           <h2>{table.mapName}</h2>
                           <span className="qq-ready-stars">
@@ -865,7 +759,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                           className="qq-console-btn"
                         >
                           <Grid size={14} />
-                          <span>{canChangeMap ? `更换地图 (${maps.length})` : '查看地图'}</span>
+                          <span>{canChangeMap ? `切换地图 (${maps.length})` : '查看地图'}</span>
                         </button>
                         {canChangeMap && (
                           <button
@@ -882,7 +776,6 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                             type="button"
                             onClick={() => onAddBot(null)}
                             className="qq-console-btn is-bot-btn"
-                            title="添加一个智能 AI 糖泡机器人陪练"
                           >
                             <Bot size={14} />
                             <span>+ 添加AI陪练</span>
@@ -900,7 +793,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                           <strong>{readyCount}</strong> 人
                         </span>
                         <em>
-                          2~6人真人联机混战；若仅 1 人准备，系统自动召唤 2 名 AI 糖泡对手开局！
+                          支持 2~6 人真人联机；单人直接点击【准备】自动召唤 2 名 AI 糖泡对手！
                         </em>
                       </div>
 
@@ -938,7 +831,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
             </div>
           </div>
 
-          {/* 移动端专属虚拟十字方向键 + 放糖泡 & 救命针街机手柄（仅手机对战时展开） */}
+          {/* 手机端虚拟手柄 */}
           {!isWaiting && isActivelyPlaying && (
             <div className="qqt-mobile-gamepad show-xs-flex" aria-label="手机虚拟操控手柄">
               <div
@@ -1011,7 +904,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                       : ''
                   }`}
                 >
-                  <Shield size={16} />
+                  <NeedlePropArt size={22} />
                   <span>救命针 ×{myGamePlayer?.needles ?? 0}</span>
                 </button>
 
@@ -1024,14 +917,14 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                   }}
                   className="qqt-touch-bomb"
                 >
-                  <Bomb size={24} />
+                  <SugarBubbleArt size={32} />
                   <strong>放糖泡</strong>
                 </button>
               </div>
             </div>
           )}
 
-          {/* 棋盘下方：糖泡 & 救命针道具腰带与键位指引 */}
+          {/* 3D 插画道具腰带 */}
           <div className="qq-prop-belt">
             <div className="qq-prop-slots">
               <button
@@ -1039,17 +932,16 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                 disabled={isWaiting || myGamePlayer?.state !== 'normal'}
                 onClick={triggerPlaceBubble}
                 className={`qq-prop-slot is-bomb ${isWaiting ? 'is-preview' : ''}`}
-                title="在脚下放置糖泡（空格键 / J）"
               >
-                <span className="qq-prop-icon">
-                  <Bomb size={17} />
+                <span className="qq-prop-icon is-art-icon">
+                  <SugarBubbleArt size={28} />
                 </span>
                 <span className="qq-prop-meta">
                   <strong>
-                    放糖泡{' '}
+                    糖泡{' '}
                     <em>
                       {isWaiting
-                        ? '上限可升至7'
+                        ? '可升至7个'
                         : `${myGamePlayer?.activeBubbles ?? 0}/${myGamePlayer?.maxBubbles ?? 1}`}
                     </em>
                   </strong>
@@ -1072,10 +964,9 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                     ? 'is-needle-ready'
                     : ''
                 }`}
-                title="被困在糖泡里时戳破糖泡瞬间自救（快捷键 1 或 E）"
               >
-                <span className="qq-prop-icon">
-                  <Zap size={17} />
+                <span className="qq-prop-icon is-art-icon">
+                  <NeedlePropArt size={28} />
                 </span>
                 <span className="qq-prop-meta">
                   <strong>
@@ -1091,7 +982,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
 
             <div className="qq-belt-right">
               <span className="qq-belt-hint hide-xs">
-                方向键 / WASD 走位 · 空格放糖泡 · 碰触被困对手直接踩破淘汰！
+                WASD / 方向键走位 · 空格放糖泡 · 碰触被困对手直接踩破淘汰！
               </span>
               <div className="qq-mobile-quick-shouts show-xs-flex">
                 {DEFAULT_QUICK_PHRASES.slice(0, 3).map((phrase) => (
@@ -1108,7 +999,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
             </div>
           </div>
 
-          {/* 底部 6 人一体式席位舱（Waiting 入座/加AI === Playing 实时神装属性与击败数） */}
+          {/* 6 人 Q版英雄席位舱 */}
           <div className="qq-booths-grid" aria-label="本桌6人席位与实时战况">
             {Array.from({ length: table.maxSeats || 6 }).map((_, idx) => {
               const seat = table.seats[idx] || null;
@@ -1139,18 +1030,20 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                       <div className="qq-booth-head">
                         <span className="qq-booth-seatno">{idx + 1}号</span>
                         <span className="qq-booth-name">{gp.name}</span>
-                        <span
-                          className="qqt-role-dot"
-                          style={{ background: gp.roleColor }}
-                          aria-hidden="true"
-                        />
                       </div>
 
-                      <div className="qqt-booth-gear">
-                        <span>泡{gp.maxBubbles}</span>
-                        <span>威{gp.power}</span>
-                        <span>速{gp.speedLevel}</span>
-                        <span>针{gp.needles}</span>
+                      <div className="qqt-booth-live-mid">
+                        <ChibiAvatar
+                          seed={gp.userId}
+                          seatIndex={idx}
+                          isBot={gp.isBot}
+                          size={30}
+                        />
+                        <div className="qqt-booth-gear-icons">
+                          <span title="糖泡数量">泡{gp.maxBubbles}</span>
+                          <span title="水柱威力">威{gp.power}</span>
+                          <span title="移动速度">速{gp.speedLevel}</span>
+                        </div>
                       </div>
 
                       <div className="qq-booth-foot">
@@ -1167,7 +1060,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                             ? '已出局'
                             : gp.state === 'trapped'
                             ? '被困糖泡!'
-                            : '激战中'}
+                            : '存活'}
                         </span>
                         <span className="qq-booth-timer">击败 {gp.kos}</span>
                       </div>
@@ -1181,7 +1074,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                       <span className="qq-booth-seatno">{idx + 1}号</span>
                       <span className="qq-booth-vacant-lbl">空席</span>
                     </div>
-                    <div className="qq-booth-vacant-body">未入座</div>
+                    <div className="qq-booth-vacant-body">—</div>
                   </div>
                 );
               }
@@ -1215,7 +1108,7 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                           className="qqt-remove-bot-btn"
                           title="移除该 AI 陪练"
                         >
-                          <Trash2 size={11} />
+                          <Trash2 size={10} />
                           <span>移除</span>
                         </button>
                       ) : (
@@ -1226,16 +1119,16 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
                     </div>
 
                     <div className="qq-booth-user">
-                      <div
-                        className="qq-booth-avatar"
-                        style={{ background: seat.badgeColor }}
-                      >
-                        {seat.isBot ? <Bot size={15} /> : seat.name.slice(0, 1).toUpperCase()}
-                      </div>
+                      <ChibiAvatar
+                        seed={seat.userId}
+                        seatIndex={idx}
+                        isBot={Boolean(seat.isBot)}
+                        size={32}
+                      />
                       <div className="qq-booth-userinfo">
                         <strong className="qq-booth-username">{seat.name}</strong>
                         <span className="qq-booth-title">
-                          {seat.isBot ? '智能糖泡陪练' : seat.title}
+                          {seat.isBot ? 'AI糖泡萌宠' : seat.title}
                         </span>
                       </div>
                     </div>
@@ -1289,13 +1182,15 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
           </div>
         </section>
 
-        {/* ---------- 右侧玩家档案与一体化房间聊天栏 ---------- */}
+        {/* 右侧档案与聊天 */}
         <aside className="qq-sidebar-zone" aria-label="玩家档案与房间聊天">
           <div className="qq-my-card">
             <div className="qq-my-card-row">
-              <div className="qq-my-avatar" style={{ background: me.badgeColor }}>
-                {me.name.slice(0, 1).toUpperCase()}
-              </div>
+              <ChibiAvatar
+                seed={me.userId}
+                seatIndex={table.mySeatIndex >= 0 ? table.mySeatIndex : undefined}
+                size={42}
+              />
               <div className="qq-my-meta">
                 <div className="qq-my-name-line">
                   <strong>{me.name}</strong>
@@ -1348,7 +1243,6 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
         </aside>
       </div>
 
-      {/* ==================== 3. 8 张红薯堂主题地图选择弹窗 ==================== */}
       {showMapModal && (
         <QqtMapPickerModal
           maps={maps}
@@ -1366,7 +1260,6 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
         />
       )}
 
-      {/* ==================== 4. 红薯堂对局结算与升级弹窗 ==================== */}
       {showResultModal && table.lastResult && (
         <QqtResultModal
           meId={me.userId}
@@ -1383,386 +1276,6 @@ export const QqtRoomView: React.FC<QqtRoomViewProps> = ({
     </div>
   );
 };
-
-/**
- * 60 FPS 高清 Q 版糖泡竞技场 Canvas 绘制函数
- */
-function renderQqtCanvas(
-  canvas: HTMLCanvasElement,
-  game: QqtActiveGameView | null,
-  previewMap: QqtMapDef | null,
-  meId: string,
-  localPos: { x: number; y: number; facing: QqtDirection } | null,
-  renderPosMap: Record<string, { x: number; y: number }>,
-  recentBubbles: Record<string, ChatMessage>,
-  nowMs: number,
-  dtSec: number
-) {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  const rows = game?.rows || previewMap?.rows || 11;
-  const cols = game?.cols || previewMap?.cols || 13;
-  const themeKey = game?.theme || previewMap?.theme || 'baozi';
-  const theme = QQT_THEMES[themeKey] || QQT_THEMES.baozi;
-  const grid = game?.grid || previewMap?.layout || [];
-
-  const W = canvas.width;
-  const H = canvas.height;
-  const cellW = W / cols;
-  const cellH = H / rows;
-
-  ctx.clearRect(0, 0, W, H);
-
-  // 1. 棋盘格主题地板
-  for (let r = 0; r < rows; r += 1) {
-    for (let c = 0; c < cols; c += 1) {
-      ctx.fillStyle = (r + c) % 2 === 0 ? theme.floorA : theme.floorB;
-      ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
-    }
-  }
-
-  // 2. 硬墙 / 软砖蒸笼糖果盒 / 宝藏彩箱 / 缩圈铁块
-  for (let r = 0; r < rows; r += 1) {
-    for (let c = 0; c < cols; c += 1) {
-      const tile = grid[r]?.[c] || 0;
-      if (tile === 0) continue;
-
-      const x = c * cellW;
-      const y = r * cellH;
-      const pad = 3;
-      const bw = cellW - pad * 2;
-      const bh = cellH - pad * 2;
-
-      if (tile === 1 || tile === 9) {
-        // 不可摧毁立体硬墙（或 9=决胜缩圈警戒铁块）
-        ctx.fillStyle = tile === 9 ? '#0F172A' : theme.wallSide;
-        roundRect(ctx, x + pad, y + pad + 4, bw, bh - 2, 9);
-        ctx.fill();
-
-        ctx.fillStyle = tile === 9 ? '#DC2626' : theme.wallTop;
-        roundRect(ctx, x + pad, y + pad - 1, bw, bh - 5, 9);
-        ctx.fill();
-
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        roundRect(ctx, x + pad + 4, y + pad + 3, bw - 8, 6, 3);
-        ctx.fill();
-
-        if (tile === 9) {
-          ctx.strokeStyle = '#FACC15';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(x + pad + 8, y + pad + 8);
-          ctx.lineTo(x + pad + bw - 8, y + pad + bh - 12);
-          ctx.moveTo(x + pad + bw - 8, y + pad + 8);
-          ctx.lineTo(x + pad + 8, y + pad + bh - 12);
-          ctx.stroke();
-        }
-      } else if (tile === 2) {
-        // 可炸毁主题软砖（包子蒸笼 / 糖果盒）
-        ctx.fillStyle = theme.softSide;
-        roundRect(ctx, x + pad + 1, y + pad + 4, bw - 2, bh - 3, 10);
-        ctx.fill();
-
-        ctx.fillStyle = theme.softTop;
-        roundRect(ctx, x + pad + 1, y + pad, bw - 2, bh - 6, 10);
-        ctx.fill();
-
-        // 顶部可爱高光纹理（小包子/糖果圆点）
-        ctx.fillStyle = theme.softAccent;
-        const cx = x + cellW * 0.5;
-        const cy = y + cellH * 0.44;
-        ctx.beginPath();
-        ctx.arc(cx - 8, cy + 3, 4.5, 0, Math.PI * 2);
-        ctx.arc(cx + 8, cy + 3, 4.5, 0, Math.PI * 2);
-        ctx.arc(cx, cy - 5, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (tile === 3) {
-        // 高爆率宝藏礼盒（十字彩带）
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
-        roundRect(ctx, x + pad + 1, y + pad + 5, bw - 2, bh - 3, 10);
-        ctx.fill();
-
-        ctx.fillStyle = theme.chestTop;
-        roundRect(ctx, x + pad + 1, y + pad, bw - 2, bh - 5, 10);
-        ctx.fill();
-
-        ctx.fillStyle = theme.chestRibbon;
-        ctx.fillRect(x + cellW * 0.5 - 4, y + pad, 8, bh - 5);
-        ctx.fillRect(x + pad + 1, y + cellH * 0.46 - 4, bw - 2, 8);
-      }
-    }
-  }
-
-  if (!game) return;
-
-  // 3. 地面掉落的经典 QQ堂 道具（悬浮上下轻晃）
-  const bobOffset = Math.sin(nowMs / 210) * 3.2;
-  const itemMeta: Record<string, { bg: string; border: string; label: string }> = {
-    bubble: { bg: '#0EA5E9', border: '#BAE6FD', label: '+泡' },
-    power: { bg: '#F97316', border: '#FED7AA', label: '+威' },
-    speed: { bg: '#10B981', border: '#A7F3D0', label: '+速' },
-    maxpower: { bg: '#9333EA', border: '#E9D5FF', label: '满威' },
-    needle: { bg: '#E11D48', border: '#FECDD3', label: '救针' },
-    shield: { bg: '#EAB308', border: '#FEF08A', label: '护盾' },
-  };
-
-  for (const it of game.items) {
-    const cx = (it.c + 0.5) * cellW;
-    const cy = (it.r + 0.5) * cellH + bobOffset;
-    const meta = itemMeta[it.type] || itemMeta.bubble;
-
-    // 地面投影
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
-    ctx.beginPath();
-    ctx.ellipse(cx, (it.r + 0.78) * cellH, cellW * 0.24, cellH * 0.08, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 发光道具圆章
-    ctx.fillStyle = meta.bg;
-    ctx.strokeStyle = meta.border;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(cx, cy, Math.min(cellW, cellH) * 0.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 13px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(meta.label, cx, cy + 0.5);
-  }
-
-  // 4. 十字爆炸糖浆水柱（Flames）
-  for (const f of game.flames) {
-    const rem = Math.max(0, (f.expiresAt - nowMs) / 480);
-    const fx = f.c * cellW;
-    const fy = f.r * cellH;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, rem * 1.35);
-
-    ctx.fillStyle = f.color || '#38BDF8';
-    roundRect(ctx, fx + 3, fy + 3, cellW - 6, cellH - 6, 12);
-    ctx.fill();
-
-    ctx.fillStyle = '#FEF08A';
-    roundRect(ctx, fx + 10, fy + 10, cellW - 20, cellH - 20, 9);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // 5. 呼吸跳动中的晶莹糖泡（Bubbles）
-  for (const b of game.bubbles) {
-    const cx = (b.c + 0.5) * cellW;
-    const cy = (b.r + 0.5) * cellH;
-    const timeToBoom = b.explodeAt - nowMs;
-    const pulseSpeed = timeToBoom < 650 ? 55 : 135;
-    const scale = 1 + Math.sin(nowMs / pulseSpeed) * 0.085;
-    const rad = Math.min(cellW, cellH) * 0.38 * scale;
-
-    // 底部阴影
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + rad * 0.82, rad * 0.82, rad * 0.28, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 糖泡果冻主体
-    const grad = ctx.createRadialGradient(
-      cx - rad * 0.3,
-      cy - rad * 0.35,
-      rad * 0.1,
-      cx,
-      cy,
-      rad
-    );
-    grad.addColorStop(0, '#FFFFFF');
-    grad.addColorStop(0.32, timeToBoom < 500 && Math.floor(nowMs / 90) % 2 === 0 ? '#FEF08A' : '#7DD3FC');
-    grad.addColorStop(1, b.color || '#0284C7');
-
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-
-    // 高光月牙点
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.beginPath();
-    ctx.arc(cx - rad * 0.34, cy - rad * 0.34, rad * 0.18, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // 6. Q 版糖泡角色（按 y 坐标从后往前绘制以呈现立体遮挡关系）
-  const playersList = Object.values(game.players)
-    .filter((p) => p.state !== 'dead')
-    .sort((a, b) => a.y - b.y);
-
-  for (const p of playersList) {
-    let rx = p.x;
-    let ry = p.y;
-    let facing = p.facing || 'down';
-
-    if (p.userId === meId && localPos && p.state !== 'dead') {
-      rx = localPos.x;
-      ry = localPos.y;
-      facing = localPos.facing;
-    } else {
-      const prev = renderPosMap[p.userId];
-      if (!prev || Math.hypot(p.x - prev.x, p.y - prev.y) > 2.2) {
-        renderPosMap[p.userId] = { x: p.x, y: p.y };
-      } else {
-        const alpha = Math.min(1, dtSec * 16);
-        prev.x += (p.x - prev.x) * alpha;
-        prev.y += (p.y - prev.y) * alpha;
-      }
-      rx = renderPosMap[p.userId].x;
-      ry = renderPosMap[p.userId].y;
-    }
-
-    const px = rx * cellW;
-    const py = ry * cellH;
-    const bodyR = Math.min(cellW, cellH) * 0.32;
-
-    // 脚底投影
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-    ctx.beginPath();
-    ctx.ellipse(px, py + bodyR * 0.85, bodyR * 0.85, bodyR * 0.32, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 出生/道具无敌护盾金圈
-    if (nowMs < p.shieldUntil) {
-      ctx.strokeStyle = '#FACC15';
-      ctx.lineWidth = 3;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.arc(px, py - 2, bodyR * 1.28, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    // Q版圆润角色身体与帽子
-    ctx.fillStyle = p.roleColor;
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.arc(px, py - 2, bodyR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // 头顶可爱糖果呆毛小圆球
-    ctx.fillStyle = '#FEF08A';
-    ctx.beginPath();
-    ctx.arc(px, py - bodyR - 4, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 面部与灵动眼睛（朝向移动方向）
-    const eyeShiftX = facing === 'left' ? -4 : facing === 'right' ? 4 : 0;
-    const eyeShiftY = facing === 'up' ? -4 : facing === 'down' ? 2 : 0;
-
-    if (facing !== 'up') {
-      ctx.fillStyle = '#FFF7ED';
-      ctx.beginPath();
-      ctx.ellipse(px + eyeShiftX * 0.6, py + 1 + eyeShiftY * 0.5, bodyR * 0.62, bodyR * 0.46, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#0F172A';
-      if (p.state === 'trapped') {
-        // 被困时惊慌 X_X / O_O 表情
-        ctx.font = '900 10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('><', px + eyeShiftX * 0.6, py + 1);
-      } else {
-        ctx.beginPath();
-        ctx.arc(px - 4.5 + eyeShiftX, py + eyeShiftY, 2.3, 0, Math.PI * 2);
-        ctx.arc(px + 4.5 + eyeShiftX, py + eyeShiftY, 2.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // 若处于“困在巨型糖泡里”状态：绘制晃动的半透明大水泡包裹住角色！
-    if (p.state === 'trapped') {
-      const wobbleX = 1 + Math.sin(nowMs / 85) * 0.07;
-      const wobbleY = 1 - Math.sin(nowMs / 85) * 0.07;
-      const trapR = bodyR * 1.48;
-      const remRatio = Math.max(0, Math.min(1, (p.trappedUntil - nowMs) / 4500));
-
-      ctx.save();
-      ctx.translate(px, py - 2);
-      ctx.scale(wobbleX, wobbleY);
-
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.44)';
-      ctx.strokeStyle = remRatio < 0.3 ? '#FB7185' : '#E0F2FE';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, trapR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(255,255,255,0.72)';
-      ctx.beginPath();
-      ctx.arc(-trapR * 0.35, -trapR * 0.35, trapR * 0.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 头顶玩家昵称名牌（自己带金色“我”高亮标识）
-    const isMe = p.userId === meId;
-    const labelText = isMe ? `★ ${p.name}` : p.name;
-    ctx.font = '800 11.5px "PingFang SC", "Microsoft YaHei", sans-serif';
-    const textW = Math.min(110, ctx.measureText(labelText).width + 12);
-    const tagY = py - bodyR - 22;
-
-    ctx.fillStyle = isMe ? 'rgba(250, 204, 21, 0.94)' : 'rgba(15, 23, 42, 0.76)';
-    roundRect(ctx, px - textW / 2, tagY - 8, textW, 16, 8);
-    ctx.fill();
-
-    ctx.fillStyle = isMe ? '#451A03' : '#FFFFFF';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(labelText.slice(0, 9), px, tagY);
-
-    // 角色头顶实时聊天气泡
-    const chatMsg = recentBubbles[p.userId];
-    if (chatMsg) {
-      const bubbleTxt = chatMsg.text.slice(0, 14);
-      ctx.font = '800 11.5px "PingFang SC", "Microsoft YaHei", sans-serif';
-      const bw = ctx.measureText(bubbleTxt).width + 16;
-      const by = tagY - 22;
-      ctx.fillStyle = '#FFFFFF';
-      roundRect(ctx, px - bw / 2, by - 10, bw, 20, 9);
-      ctx.fill();
-      ctx.strokeStyle = '#2563EB';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-
-      ctx.fillStyle = '#0F172A';
-      ctx.fillText(bubbleTxt, px, by);
-    }
-  }
-}
-
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
-}
 
 const QqtUnifiedChat: React.FC<{
   meId: string;
@@ -1911,10 +1424,10 @@ const QqtMapPickerModal: React.FC<{
       <div className="qq-map-modal">
         <div className="qq-map-modal-head">
           <div>
-            <h2>选择红薯堂对战地图（共 {maps.length} 大经典主题）</h2>
+            <h2>选择红薯堂 2.5D 立体地图（共 {maps.length} 大主题）</h2>
             <p>
               {canSelect
-                ? '包含包子铺、糖果屋、冰雪城、海盗湾等经典地形，点击即可切换'
+                ? '涵盖中华包子铺、草莓糖果屋、极地雪屋、海盗甲板、翡翠森林等经典场景'
                 : '观战模式下仅可浏览地图'}
             </p>
           </div>
@@ -1930,7 +1443,7 @@ const QqtMapPickerModal: React.FC<{
 
         {canSelect && (
           <div className="qq-map-modal-toolbar">
-            <span className="qqt-modal-tip">深色格为硬墙，彩色格为可炸碎掉落道具的箱笼</span>
+            <span className="qqt-modal-tip">灰格为立体建筑掩体，亮色格为可炸毁掉落神装的蒸笼/蛋糕/酒桶/宝箱</span>
             <button type="button" onClick={onRandom} className="btn-arcade btn-outline btn-sm-random">
               <Dices size={15} />
               <span>随机选图</span>
