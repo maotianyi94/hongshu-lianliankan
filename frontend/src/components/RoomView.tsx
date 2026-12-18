@@ -738,8 +738,8 @@ export const RoomView: React.FC<RoomViewProps> = ({
                 className="qq-waiting-stage has-scenic-art"
                 style={
                   {
-                    '--llk-frame-primary': mapTheme.borderPrimary,
-                    '--llk-frame-glow': mapTheme.glowColor,
+                    '--llk-mat-bg': mapTheme.matBg,
+                    '--llk-mat-border': mapTheme.matBorder,
                   } as React.CSSProperties
                 }
               >

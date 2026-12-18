@@ -1,427 +1,275 @@
-/* ==================== 欢乐连连看 HD 主题画卷、3D 水晶浮雕棋子与动态房间背景 ==================== */
+/* ==========================================================================
+   现代极简温润暖白视觉体系（去页游土味 / 去深蓝土豪金 / 突出清爽原版牌面）
+   ========================================================================== */
 
-/* 1. 房间全屏沉浸式动态画卷氛围背景 */
-.qq-room-window:not(.is-qqt-room) {
-  position: relative;
-  isolation: isolate;
-  overflow-x: hidden;
-  background: #050B1E;
+/* 1. 全局与大厅干净暖雾白画布 */
+html,
+body {
+  background: #F5F5F3 !important;
+  color: #18181B !important;
 }
 
-.llk-room-ambient {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
+.app-shell:not(.is-room-mode) {
+  background: #F5F5F3;
+  color: #18181B;
 }
 
-.llk-room-ambient-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.12);
-  opacity: 0.86;
-  transition: opacity 420ms ease, filter 420ms ease;
+.app-shell.is-room-mode:has(.qq-room-window:not(.is-qqt-room)) {
+  background: #F4F3EF !important;
+  color: #18181B !important;
 }
 
-.llk-room-ambient-aurora {
-  position: absolute;
-  inset: 0;
-  transition: background 420ms ease;
+/* 顶部导航栏：清透纯白毛玻璃 + 克制珊瑚红品牌点缀 */
+.qq-navbar {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid #E6E5E1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+  color: #18181B !important;
 }
 
-.llk-room-ambient-motes {
-  position: absolute;
-  inset: 0;
+.qq-logo-box {
+  background: #FF2442 !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 11px !important;
+  box-shadow: 0 2px 8px rgba(255, 36, 66, 0.2) !important;
 }
 
-.llk-ambient-mote {
-  position: absolute;
-  border-radius: 50%;
-  opacity: 0.65;
-  animation: llk-mote-float 8s ease-in-out infinite;
+.qq-brand h1 {
+  color: #18181B !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
 }
 
-@keyframes llk-mote-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(0.85);
-    opacity: 0.28;
-  }
-  50% {
-    transform: translate3d(8px, -18px, 0) scale(1.22);
-    opacity: 0.88;
-  }
+.qq-brand-sub {
+  color: #71717A !important;
 }
 
-/* 房间玻璃拟态面板升级，透出背后地图主题流光 */
-.qq-room-window:not(.is-qqt-room) .qq-room-titlebar {
-  background: linear-gradient(180deg, rgba(10, 22, 56, 0.84) 0%, rgba(6, 14, 38, 0.88) 100%);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(147, 197, 253, 0.28);
+.nav-player-pill {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #18181B !important;
 }
 
-.qq-room-window:not(.is-qqt-room) .qq-arena-zone {
-  background: linear-gradient(180deg, rgba(12, 25, 64, 0.64) 0%, rgba(7, 15, 42, 0.76) 100%);
-  backdrop-filter: blur(12px);
-  border: 1.5px solid rgba(147, 197, 253, 0.34);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 18px 44px rgba(2, 6, 23, 0.56);
+.nav-player-pts {
+  color: #52525B !important;
+  font-weight: 600 !important;
 }
 
-.qq-room-window:not(.is-qqt-room) .qq-chat-sidebar {
-  background: linear-gradient(180deg, rgba(11, 23, 58, 0.72) 0%, rgba(7, 15, 40, 0.84) 100%);
-  backdrop-filter: blur(12px);
-  border-color: rgba(147, 197, 253, 0.3);
+.nav-conn-chip {
+  background: #ECFDF5 !important;
+  border: 1px solid #A7F3D0 !important;
+  color: #059669 !important;
 }
 
-/* 2. 棋盘舞台：手绘场景底图 + 鎏金镶宝立体画框 */
-.qq-board-shell .llk-board-stage.has-scenic-art,
-.qq-waiting-stage.has-scenic-art {
-  position: relative;
-  overflow: hidden;
-  background: #08122E;
-  border: 3px solid var(--llk-frame-primary, #60A5FA);
-  border-radius: 20px;
-  box-shadow:
-    0 0 0 3px rgba(6, 13, 34, 0.86),
-    0 0 28px var(--llk-frame-glow, rgba(56, 189, 248, 0.32)),
-    0 18px 40px rgba(2, 6, 23, 0.65);
+.nav-icon-btn {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #3F3F46 !important;
 }
 
-.llk-scenic-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  border-radius: inherit;
+.nav-icon-btn:hover {
+  background: #E4E4E7 !important;
+  color: #18181B !important;
 }
 
-.llk-scenic-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transform: scale(1.015);
-  transition: transform 600ms ease, filter 400ms ease;
+/* 2. 大厅频道卡片、筛选工具栏与按钮 */
+.game-channel-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E5E1 !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+  color: #18181B !important;
 }
 
-.llk-scenic-veil {
-  position: absolute;
-  inset: 0;
-  transition: background 450ms ease;
+.game-channel-card:hover {
+  border-color: #D4D4D8 !important;
+  transform: translateY(-1px) !important;
 }
 
-.llk-scenic-inner-rim {
-  position: absolute;
-  inset: 5px;
-  border-radius: 14px;
-  border: 1px solid rgba(253, 224, 71, 0.32);
-  opacity: 0.62;
-  pointer-events: none;
+.game-channel-card.is-llk.is-active,
+.game-channel-card.is-qqt.is-active {
+  background: #FFFFFF !important;
+  border: 1.5px solid #18181B !important;
+  box-shadow: 0 6px 20px rgba(24, 24, 27, 0.06) !important;
 }
 
-.llk-corner-clasp {
-  position: absolute;
-  width: 26px;
-  height: 26px;
-  z-index: 3;
-  pointer-events: none;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+.game-channel-art {
+  filter: none !important;
 }
 
-.llk-corner-clasp.is-tl {
-  top: 4px;
-  left: 4px;
+.game-channel-title-row strong {
+  color: #18181B !important;
+  font-weight: 700 !important;
 }
 
-.llk-corner-clasp.is-tr {
-  top: 4px;
-  right: 4px;
-  transform: scaleX(-1);
+.game-channel-pill {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #52525B !important;
 }
 
-.llk-corner-clasp.is-bl {
-  bottom: 4px;
-  left: 4px;
-  transform: scaleY(-1);
+.game-new-tag {
+  background: #FFF1F2 !important;
+  color: #E11D48 !important;
+  border: 1px solid #FECDD3 !important;
+  box-shadow: none !important;
 }
 
-.llk-corner-clasp.is-br {
-  bottom: 4px;
-  right: 4px;
-  transform: scale(-1, -1);
+.game-channel-info p {
+  color: #71717A !important;
 }
 
-.llk-board-stage.has-scenic-art .llk-board-grid {
-  position: relative;
-  z-index: 2;
+.hall-toolbar,
+.hall-toolbar.is-qqt-toolbar {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E5E1 !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
 }
 
-/* 3. 地形镂空槽位 vs 已消除水晶凹槽：让原画山水湖海自然流淌在棋盘之间 */
-.llk-board-stage.has-scenic-art .llk-cell-empty.is-waterway {
-  background: transparent;
-  border: none;
-  box-shadow: none;
+.btn-primary {
+  background: #FF2442 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #FF2442 !important;
+  box-shadow: 0 2px 8px rgba(255, 36, 66, 0.18) !important;
 }
 
-.llk-board-stage.has-scenic-art .llk-cell-empty.is-cleared-well {
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(15, 23, 42, 0.04) 100%);
-  border: 1px dashed rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 4px rgba(2, 6, 23, 0.25);
+.btn-primary:not(:disabled):hover {
+  background: #E01E3A !important;
+  border-color: #E01E3A !important;
+  filter: none !important;
 }
 
-/* 4. 3D 水晶玉石浮雕棋子（麻将琉璃质感 + 顶部弧面高光 + 立体底座） */
-.llk-board-stage.has-scenic-art .llk-tile-slot {
-  padding: 2.5px;
+.btn-secondary,
+.btn-outline {
+  background: #FFFFFF !important;
+  color: #27272A !important;
+  border: 1px solid #D4D4D8 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
 }
 
-.llk-board-stage.has-scenic-art .llk-tile-face {
-  border-radius: 12px;
-  border-width: 2px;
-  overflow: hidden;
-  transition: transform 95ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 95ms ease, box-shadow 95ms ease;
+.btn-secondary:not(:disabled):hover,
+.btn-outline:not(:disabled):hover {
+  background: #F4F4F5 !important;
+  border-color: #A1A1AA !important;
 }
 
-/* 顶部琉璃弧面镜面反光 */
-.llk-board-stage.has-scenic-art .llk-tile-face::before {
-  content: '';
-  position: absolute;
-  left: 7%;
-  right: 7%;
-  top: 2px;
-  height: 36%;
-  border-radius: 9px 9px 50% 50% / 8px 8px 10px 10px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.12) 100%);
-  pointer-events: none;
-  z-index: 1;
+.hall-filter-group {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
 }
 
-/* 内层微雕玉石切面线 */
-.llk-board-stage.has-scenic-art .llk-tile-face::after {
-  content: '';
-  position: absolute;
-  inset: 1.5px;
-  border-radius: 9.5px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  pointer-events: none;
-  z-index: 1;
+.filter-pill {
+  color: #71717A !important;
 }
 
-.llk-board-stage.has-scenic-art .tile-svg {
-  position: relative;
-  z-index: 2;
-  width: 82%;
-  height: 82%;
-  filter: drop-shadow(0 1.5px 1.5px rgba(15, 23, 42, 0.22));
+.filter-pill.is-active {
+  background: #FFFFFF !important;
+  color: #18181B !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
 }
 
-.llk-board-stage.has-scenic-art .llk-tile-slot.is-interactive:hover .llk-tile-face {
-  transform: translateY(-1.5px) scale(1.03);
-  filter: brightness(1.06);
+.hall-jump-input {
+  background: #FAF9F7 !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #18181B !important;
 }
 
-.llk-board-stage.has-scenic-art .llk-tile-slot.is-selected .llk-tile-face {
-  transform: translateY(-2.5px) scale(1.08);
-  animation: llk-selected-pulse 900ms ease-in-out infinite alternate;
+.hall-jump-input::placeholder {
+  color: #A1A1AA !important;
 }
 
-@keyframes llk-selected-pulse {
-  0% {
-    filter: brightness(1.04) drop-shadow(0 0 6px rgba(56, 189, 248, 0.65));
-  }
-  100% {
-    filter: brightness(1.12) drop-shadow(0 0 12px rgba(250, 204, 21, 0.88));
-  }
+/* 3. 大厅 12 张圆桌卡片：素雅白卡 + 亚麻圆桌垫 */
+.table-card,
+.table-card.is-qqt-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E5E1 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
 }
 
-/* 5. 等待阶段：水晶浮岛阵型叠映在高清画卷上 + 通透皇家毛玻璃准备台 */
-.qq-waiting-stage.has-scenic-art .qq-mask-board {
-  position: relative;
-  z-index: 2;
-}
-
-.qq-waiting-stage.has-scenic-art .qq-mask-slot.is-tile .qq-mask-crystal {
-  background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.34) 0%,
-    rgba(186, 230, 253, 0.2) 52%,
-    rgba(30, 64, 175, 0.26) 100%
-  );
-  border: 1.5px solid rgba(255, 255, 255, 0.52);
-  border-radius: 10px;
-  box-shadow:
-    0 3px 0 rgba(8, 20, 56, 0.48),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.65);
-  backdrop-filter: blur(2px);
-}
-
-.qq-waiting-stage.has-scenic-art .qq-mask-slot.is-void .qq-mask-crystal {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-}
-
-.qq-waiting-stage.has-scenic-art .qq-ready-OverlayWrap {
-  z-index: 4;
-}
-
-.qq-waiting-stage.has-scenic-art .qq-ready-dialog {
-  background: linear-gradient(180deg, rgba(10, 22, 58, 0.82) 0%, rgba(6, 14, 38, 0.88) 100%);
-  backdrop-filter: blur(12px);
-  border: 1.5px solid rgba(186, 230, 253, 0.48);
-  box-shadow:
-    0 20px 46px rgba(2, 6, 23, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-
-.llk-realm-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  color: #FEF08A;
-  background: rgba(245, 158, 11, 0.2);
-  border: 1px solid rgba(251, 191, 36, 0.5);
-}
-
-/* 6. 16张地图画廊卡片升级：实景画卷横幅 + 发光水晶阵型 */
-.qq-map-card.has-scenic-card {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  padding: 10px;
-  background: linear-gradient(180deg, rgba(15, 29, 70, 0.92) 0%, rgba(9, 18, 46, 0.96) 100%);
-  border: 1.5px solid rgba(148, 197, 255, 0.24);
-  border-radius: 15px;
-  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
-}
-
-.qq-map-card.has-scenic-card:not(.is-readonly):hover {
+.table-card:hover,
+.table-card.is-qqt-card:hover {
   transform: translateY(-2px);
-  border-color: #60A5FA;
-  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.55);
+  border-color: #D4D4D8 !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
 }
 
-.qq-map-card.has-scenic-card.is-selected {
-  border-color: #FBBF24;
-  box-shadow:
-    0 0 0 2px rgba(251, 191, 36, 0.35),
-    0 12px 26px rgba(2, 6, 23, 0.6);
+.table-card.is-playing {
+  border-color: #E4E4E7 !important;
 }
 
-.llk-card-scenic-preview {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  border-radius: 11px;
-  overflow: hidden;
-  border: 1.5px solid rgba(147, 197, 253, 0.42);
-  background: #071029;
+.table-number-badge {
+  background: #18181B !important;
+  color: #FFFFFF !important;
+  border: none !important;
 }
 
-.llk-card-scenic-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 280ms ease;
+.table-card.is-qqt-card .table-number-badge {
+  background: #FF2442 !important;
+  color: #FFFFFF !important;
+  border: none !important;
 }
 
-.qq-map-card.has-scenic-card:hover .llk-card-scenic-img {
-  transform: scale(1.06);
+.table-map-chip,
+.table-card.is-qqt-card .table-map-chip {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #52525B !important;
 }
 
-.llk-card-scenic-shade {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse at 50% 54%,
-    rgba(6, 13, 34, 0.28) 0%,
-    rgba(4, 9, 24, 0.56) 100%
-  );
+.spectator-count-pill {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #52525B !important;
 }
 
-.llk-card-realm-badge {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 3;
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
-  color: #F8FAFC;
-  background: rgba(6, 13, 34, 0.74);
-  border: 1px solid rgba(251, 191, 36, 0.55);
-  backdrop-filter: blur(4px);
+.status-waiting {
+  background: #ECFDF5 !important;
+  border: 1px solid #A7F3D0 !important;
+  color: #059669 !important;
 }
 
-.llk-card-mask-overlay {
-  position: absolute;
-  inset: 22px 14px 10px;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2.5px;
+.status-playing {
+  background: #FFF1F2 !important;
+  border: 1px solid #FECDD3 !important;
+  color: #E11D48 !important;
 }
 
-.llk-card-mask-row {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 2.5px;
-  flex: 1;
+.status-full {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #71717A !important;
 }
 
-.llk-card-mask-dot {
-  border-radius: 3px;
+.qq-round-arena,
+.qq-round-arena.is-qqt-arena {
+  background: #F8F7F4 !important;
+  border: 1px solid #ECEAE4 !important;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.025) !important;
 }
 
-.llk-card-mask-dot.is-on {
-  background: rgba(255, 255, 255, 0.46);
-  border: 1px solid rgba(186, 230, 253, 0.78);
+.qq-round-spokes ellipse {
+  stroke: rgba(24, 24, 27, 0.09) !important;
 }
 
-.llk-card-mask-dot.is-off {
-  background: transparent;
+.qq-round-spokes circle {
+  fill: rgba(24, 24, 27, 0.025) !important;
 }
 
-/* 7. 大厅 12 张连连看圆桌中心微缩画卷圆盘 + 星河丝绒大厅环境光 */
+.qq-round-disc,
 .qq-round-disc.llk-scenic-disc {
-  overflow: hidden;
-  border-width: 2.5px;
-  background: #081330;
+  background: #FFFFFF !important;
+  border: 1px solid #E4E2DC !important;
+  padding: 4px !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06) !important;
 }
 
-.llk-disc-bg-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.08);
-  transition: transform 280ms ease;
-}
-
-.table-card:hover .llk-disc-bg-img {
-  transform: scale(1.16);
-}
-
-.llk-disc-bg-veil {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    circle,
-    rgba(6, 14, 38, 0.44) 0%,
-    rgba(4, 10, 28, 0.78) 100%
-  );
+.qq-round-disc-inner,
+.qq-round-disc.is-qqt-disc .qq-round-disc-inner {
+  background: #F4F3EF !important;
+  border: 1px solid #E5E3DC !important;
 }
 
 .llk-disc-content {
@@ -431,38 +279,948 @@
 }
 
 .llk-disc-realm {
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-  color: #FDE047;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(6, 13, 34, 0.66);
-  border: 1px solid rgba(251, 191, 36, 0.42);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  opacity: 0.88;
 }
 
+.qq-disc-map,
 .llk-disc-content .qq-disc-map {
-  color: #FFFFFF;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  color: #18181B !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
 }
 
+.qq-disc-meta,
 .llk-disc-content .qq-disc-meta {
-  color: #DBEAFE;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  color: #71717A !important;
+  text-shadow: none !important;
 }
 
-@media (max-width: 680px) {
-  .llk-board-stage.has-scenic-art .llk-tile-slot {
-    padding: 1.8px;
+.round-seat.is-empty .round-seat-stool {
+  background: #FFFFFF !important;
+  border: 1px dashed #D4D4D8 !important;
+  color: #71717A !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+.round-seat.is-empty:hover .round-seat-stool,
+.qq-round-arena.is-qqt-arena .round-seat.is-empty:hover .round-seat-stool {
+  transform: scale(1.06);
+  background: #18181B !important;
+  border-style: solid !important;
+  border-color: #18181B !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 10px rgba(24, 24, 27, 0.14) !important;
+}
+
+.round-seat-stool.is-avatar-stool {
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.1) !important;
+  filter: none !important;
+}
+
+.round-seat-label {
+  background: #FFFFFF !important;
+  color: #27272A !important;
+  border: 1px solid #E4E4E7 !important;
+}
+
+.round-seat.is-empty .round-seat-label {
+  color: #71717A !important;
+  border-color: #E4E4E7 !important;
+}
+
+.round-seat.is-occupied.is-me .round-seat-label {
+  background: #18181B !important;
+  border-color: #18181B !important;
+  color: #FFFFFF !important;
+}
+
+.table-btn-join,
+.table-btn-join.is-qqt-join {
+  background: #18181B !important;
+  color: #FFFFFF !important;
+  border: 1px solid #18181B !important;
+  box-shadow: none !important;
+}
+
+.table-btn-join:hover,
+.table-btn-join.is-qqt-join:hover {
+  background: #27272A !important;
+}
+
+.table-btn-ghost {
+  background: #F4F4F5 !important;
+  color: #3F3F46 !important;
+  border: 1px solid #E4E4E7 !important;
+}
+
+.table-btn-ghost:hover {
+  background: #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+/* 4. 大厅右侧个人卡片、公共聊天与排行榜 */
+.profile-card,
+.lobby-chat-card,
+.leaderboard-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E5E1 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
+  color: #18181B !important;
+}
+
+.profile-chibi-frame {
+  filter: none !important;
+}
+
+.profile-name,
+.lb-name {
+  color: #18181B !important;
+}
+
+.profile-points-line,
+.lb-level,
+.lb-score-col,
+.stat-lbl {
+  color: #71717A !important;
+}
+
+.profile-points-line strong,
+.stat-val,
+.lb-score-col strong {
+  color: #18181B !important;
+}
+
+.xp-bar-track {
+  background: #F4F4F5 !important;
+  border-color: #E4E4E7 !important;
+}
+
+.stat-box,
+.leaderboard-row {
+  background: #FAF9F7 !important;
+  border-color: #ECEAE4 !important;
+}
+
+.leaderboard-row.is-me {
+  background: #FFF1F2 !important;
+  border-color: #FECDD3 !important;
+}
+
+.rules-mini-card {
+  background: #FAF9F7 !important;
+  border: 1px solid #ECEAE4 !important;
+}
+
+.rules-mini-title {
+  color: #18181B !important;
+}
+
+.rules-mini-list {
+  color: #52525B !important;
+}
+
+.rules-mini-list code {
+  background: #F4F4F5 !important;
+  color: #18181B !important;
+}
+
+.chat-title-icon {
+  color: #18181B !important;
+}
+
+.lobby-chat-card .chat-messages-box {
+  background: #FAF9F7 !important;
+  border-color: #ECEAE4 !important;
+}
+
+.lobby-chat-card .chat-sender-name {
+  color: #71717A !important;
+}
+
+.lobby-chat-card .chat-bubble-content {
+  background: #FFFFFF !important;
+  border-color: #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+.lobby-chat-card .chat-bubble-row.is-mine .chat-bubble-content {
+  background: #18181B !important;
+  border-color: #18181B !important;
+  color: #FFFFFF !important;
+}
+
+.lobby-chat-card .quick-chip,
+.lobby-chat-card .quick-chip.is-highlight {
+  background: #F4F4F5 !important;
+  border-color: #E4E4E7 !important;
+  color: #3F3F46 !important;
+}
+
+.lobby-chat-card .quick-chip:hover,
+.lobby-chat-card .quick-chip.is-highlight:hover {
+  background: #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+.lobby-chat-card .chat-input-row input {
+  background: #FFFFFF !important;
+  border-color: #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+/* ==========================================================================
+   5. 连连看房间界面（彻底去掉深蓝霓虹+土豪金+AI背景，采用纯净白卡+莫兰迪哑光桌垫）
+   ========================================================================== */
+.qq-room-window:not(.is-qqt-room) {
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+  background: transparent;
+  color: #18181B;
+}
+
+.llk-room-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: background-color 320ms ease;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-room-titlebar {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid #E6E5E1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-room-emblem {
+  background: #FF2442 !important;
+  border: none !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-room-heading {
+  color: #18181B !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-role-tag.is-player {
+  background: #ECFDF5 !important;
+  border: 1px solid #A7F3D0 !important;
+  color: #059669 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-role-tag.is-spectator {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #52525B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-win-btn,
+.qq-room-window:not(.is-qqt-room) .qq-btn-back {
+  background: #FFFFFF !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #18181B !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+  font-weight: 600 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-win-btn:hover {
+  background: #F4F4F5 !important;
+  filter: none !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-win-icon-btn {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #3F3F46 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-win-icon-btn:hover {
+  background: #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-map-capsule {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-map-capsule.is-clickable:hover {
+  background: #ECECEE !important;
+  border-color: #D4D4D8 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-map-capsule-name {
+  color: #18181B !important;
+  font-weight: 700 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-map-capsule-meta {
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-map-capsule-action {
+  background: #FFFFFF !important;
+  border: 1px solid #E4E4E7;
+  color: #27272A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-net-dot {
+  background: #ECFDF5 !important;
+  border: 1px solid #A7F3D0 !important;
+  color: #059669 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-entry-alert {
+  background: #FFFBEB !important;
+  border: 1px solid #FDE68A !important;
+  color: #92400E !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-entry-alert-btn {
+  background: #FFFFFF !important;
+  border: 1px solid #FCD34D !important;
+  color: #92400E !important;
+}
+
+/* 房间左舞台 + 右侧栏纯净白卡 */
+.qq-room-window:not(.is-qqt-room) .qq-arena-zone,
+.qq-room-window:not(.is-qqt-room) .qq-my-card,
+.qq-room-window:not(.is-qqt-room) .qq-chat-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E5E1 !important;
+  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.035) !important;
+  color: #18181B !important;
+}
+
+/* 顶部倒计时条 */
+.qq-room-window:not(.is-qqt-room) .qq-time-strip {
+  background: #FAF9F7 !important;
+  border: 1px solid #ECEAE4 !important;
+  box-shadow: none !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-time-label {
+  color: #27272A !important;
+  font-weight: 700 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-time-label em {
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-time-tube {
+  height: 8px !important;
+  background: #E7E5E4 !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-time-fill {
+  background: #10B981 !important;
+  box-shadow: none !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-time-live.is-warning .qq-time-fill {
+  background: #F59E0B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-time-live.is-critical .qq-time-fill {
+  background: #EF4444 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-time-digits {
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-time-live.is-critical .qq-time-digits {
+  color: #E11D48 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-standby-stat {
+  color: #52525B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-standby-stat strong {
+  color: #059669 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-remain-pill {
+  background: #FFFFFF !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-remain-pill em {
+  color: #71717A !important;
+}
+
+/* 6. 极简莫兰迪棋盘舞台与等待预览台（衬托清爽原版牌面） */
+.qq-board-shell .llk-board-stage.has-scenic-art,
+.qq-waiting-stage.has-scenic-art {
+  position: relative;
+  overflow: hidden;
+  background: var(--llk-mat-bg, #ECEAE3) !important;
+  border: 1px solid var(--llk-mat-border, #DDD9CE) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+}
+
+.llk-scenic-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.llk-mat-pattern-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.llk-board-stage.has-scenic-art .llk-board-grid {
+  position: relative;
+  z-index: 2;
+}
+
+.llk-board-stage.has-scenic-art .llk-cell-empty.is-waterway {
+  background: transparent !important;
+  border: none !important;
+}
+
+.llk-board-stage.has-scenic-art .llk-cell-empty.is-cleared-well {
+  background: var(--llk-slot-well, rgba(24, 24, 27, 0.036)) !important;
+  border-radius: 9px;
+}
+
+/* 保持原版清爽牌面，无任何塑料高光遮挡 */
+.llk-board-stage.has-scenic-art .llk-tile-face {
+  border-radius: 11px;
+  border-width: 2px;
+}
+
+/* 等待台：干净莫兰迪底垫 + 素雅白玉预览格 + 纯净浮层卡片 */
+.qq-waiting-stage.has-scenic-art .qq-mask-board {
+  position: relative;
+  z-index: 2;
+}
+
+.qq-waiting-stage.has-scenic-art .qq-mask-slot.is-tile .qq-mask-crystal {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border: 1px solid rgba(24, 24, 27, 0.08) !important;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+}
+
+.qq-waiting-stage.has-scenic-art .qq-mask-slot.is-void .qq-mask-crystal {
+  background: transparent !important;
+  border: none !important;
+}
+
+.qq-waiting-stage.has-scenic-art .qq-ready-OverlayWrap {
+  z-index: 4;
+}
+
+.qq-waiting-stage.has-scenic-art .qq-ready-dialog {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(24, 24, 27, 0.08) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08) !important;
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-ready-kicker {
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-ready-map-title h2 {
+  color: #18181B !important;
+  font-weight: 700 !important;
+}
+
+.llk-realm-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #52525B;
+  background: #F4F4F5;
+  border: 1px solid #E4E4E7;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-ready-stars {
+  color: #B45309 !important;
+  background: #FEF3C7 !important;
+  border-color: #FDE68A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-ready-pairs,
+.qq-room-window:not(.is-qqt-room) .qq-ready-desc {
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-console-btn {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #27272A !important;
+  font-weight: 600 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-console-btn:hover {
+  background: #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-ready-divider {
+  background: #ECEAE4 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-ready-status-text {
+  color: #3F3F46 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-ready-status-text strong {
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-ready-status-text em {
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-giant-ready-btn.is-ready-go {
+  background: #FF2442 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #FF2442 !important;
+  box-shadow: 0 4px 12px rgba(255, 36, 66, 0.22) !important;
+  font-weight: 700 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-giant-ready-btn.is-cancel {
+  background: #18181B !important;
+  color: #FFFFFF !important;
+  border: 1px solid #18181B !important;
+  box-shadow: none !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-giant-ready-btn.is-sit-now {
+  background: #18181B !important;
+  color: #FFFFFF !important;
+  border: 1px solid #18181B !important;
+  box-shadow: none !important;
+}
+
+/* 观战条、提示弹幕与道具栏 */
+.qq-room-window:not(.is-qqt-room) .qq-camera-strip {
+  background: #F4F4F5 !important;
+  border: 1px solid #E4E4E7 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-camera-hint {
+  color: #52525B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-camera-pill {
+  background: #FFFFFF !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #27272A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-camera-pill em {
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-camera-pill.is-active {
+  background: #18181B !important;
+  border-color: #18181B !important;
+  color: #FFFFFF !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-camera-pill.is-active em {
+  color: #D4D4D8 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-deadlock-toast {
+  background: #FFFBEB !important;
+  border: 1px solid #FCD34D !important;
+  color: #92400E !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-board-barrage {
+  background: rgba(24, 24, 27, 0.86) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #FFFFFF !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-board-barrage strong {
+  color: #FDA4AF !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-prop-belt {
+  background: #FAF9F7 !important;
+  border: 1px solid #ECEAE4 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-prop-slot.is-bomb,
+.qq-room-window:not(.is-qqt-room) .qq-prop-slot.is-shuffle {
+  background: #FFFFFF !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-prop-icon,
+.qq-room-window:not(.is-qqt-room) .qq-prop-icon.is-art-icon {
+  background: #F4F4F5 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-prop-meta strong em {
+  color: #E11D48 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-prop-meta small,
+.qq-room-window:not(.is-qqt-room) .qq-belt-hint {
+  color: #71717A !important;
+}
+
+/* 7. 底部 6 人席位舱与右侧聊天栏 */
+.qq-room-window:not(.is-qqt-room) .qq-player-booth {
+  background: #FAF9F7 !important;
+  border: 1px solid #E6E5E1 !important;
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-player-booth.is-me {
+  background: #FFFFFF !important;
+  border: 1.5px solid #18181B !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-player-booth.is-ready {
+  border-color: #10B981 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-player-booth.is-camera-focus {
+  border-color: #18181B !important;
+  box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.12) !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-player-booth.is-empty-seat {
+  background: #FAF9F7 !important;
+  border: 1px dashed #D4D4D8 !important;
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-player-booth.is-empty-seat:hover {
+  background: #F4F4F5 !important;
+  border-style: solid !important;
+  border-color: #A1A1AA !important;
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-player-booth.is-vacant-playing {
+  background: #FAF9F7 !important;
+  border-color: #ECEAE4 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-booth-bubble {
+  background: #18181B !important;
+  color: #FFFFFF !important;
+  border: 1px solid #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-booth-seatno,
+.qq-room-window:not(.is-qqt-room) .qq-player-booth.is-me .qq-booth-seatno,
+.qq-room-window:not(.is-qqt-room) .qq-booth-title,
+.qq-room-window:not(.is-qqt-room) .qq-booth-timer {
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-booth-lv,
+.qq-room-window:not(.is-qqt-room) .qq-booth-username,
+.qq-room-window:not(.is-qqt-room) .qq-booth-name {
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-booth-ready-bar.is-yes {
+  background: #ECFDF5 !important;
+  border: 1px solid #A7F3D0 !important;
+  color: #059669 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-booth-ready-bar.is-wait {
+  background: #F4F4F5 !important;
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-booth-rank {
+  background: #E4E4E7 !important;
+  color: #27272A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-booth-rank.rank-1 {
+  background: #FF2442 !important;
+  color: #FFFFFF !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-booth-miniboard {
+  background: #EFECE6 !important;
+  border: 1px solid #E2DFD7 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-mini-dot.is-on {
+  background: #52525B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-player-booth.is-me .qq-mini-dot.is-on {
+  background: #FF2442 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-mini-dot.is-off {
+  background: rgba(24, 24, 27, 0.06) !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-state-rem {
+  color: #059669 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-state-out,
+.qq-room-window:not(.is-qqt-room) .qq-booth-timer.is-urgent {
+  color: #E11D48 !important;
+}
+
+/* 右侧本人档案与房间聊天 */
+.qq-room-window:not(.is-qqt-room) .qq-my-name-line strong,
+.qq-room-window:not(.is-qqt-room) .qq-chat-head-title {
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-edit-nick-btn {
+  background: #F4F4F5 !important;
+  color: #3F3F46 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-my-pts,
+.qq-room-window:not(.is-qqt-room) .qq-spec-label,
+.qq-room-window:not(.is-qqt-room) .qq-chat-count {
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-my-xp-track {
+  background: #F4F4F5 !important;
+  border-color: #E4E4E7 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-spectator-line {
+  border-top-color: #ECEAE4 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-spec-chip {
+  background: #F4F4F5 !important;
+  border-color: #E4E4E7 !important;
+  color: #3F3F46 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-chat-stream {
+  background: #FAF9F7 !important;
+  border-color: #ECEAE4 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-sys-line {
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-sys-line.kind-start,
+.qq-room-window:not(.is-qqt-room) .qq-sys-line.kind-win {
+  color: #059669 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-sys-line.kind-timeout,
+.qq-room-window:not(.is-qqt-room) .qq-sys-line.kind-warn {
+  color: #E11D48 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-sys-tag {
+  background: #E4E4E7 !important;
+  color: #3F3F46 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-msg-sender,
+.qq-room-window:not(.is-qqt-room) .qq-msg-seat,
+.qq-room-window:not(.is-qqt-room) .qq-msg-seat.is-spec {
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-msg-bubble {
+  background: #FFFFFF !important;
+  border-color: #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-msg-item.is-mine .qq-msg-bubble {
+  background: #18181B !important;
+  border-color: #18181B !important;
+  color: #FFFFFF !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-phrase-chip,
+.qq-room-window:not(.is-qqt-room) .qq-phrase-chip.is-featured {
+  background: #F4F4F5 !important;
+  border-color: #E4E4E7 !important;
+  color: #3F3F46 !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-phrase-chip:hover {
+  background: #E4E4E7 !important;
+  border-color: #D4D4D8 !important;
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-phrase-more {
+  border-color: #D4D4D8 !important;
+  color: #71717A !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-chat-form input {
+  background: #FFFFFF !important;
+  border: 1px solid #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-chat-form input:focus {
+  outline: 2px solid rgba(24, 24, 27, 0.14) !important;
+  border-color: #18181B !important;
+}
+
+.qq-room-window:not(.is-qqt-room) .qq-chat-send-btn {
+  background: #18181B !important;
+  border-color: #18181B !important;
+  color: #FFFFFF !important;
+}
+
+/* 8. 16张地图选择弹窗极简画廊卡片 */
+.qq-map-modal {
+  border: 1px solid #E4E4E7 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16) !important;
+}
+
+.qq-map-modal-head {
+  background: #FFFFFF !important;
+  color: #18181B !important;
+  border-bottom: 1px solid #ECEAE4;
+}
+
+.qq-map-modal-head p {
+  color: #71717A !important;
+}
+
+.qq-modal-close {
+  background: #F4F4F5 !important;
+  border-color: #E4E4E7 !important;
+  color: #3F3F46 !important;
+}
+
+.qq-map-modal-toolbar {
+  background: #FAF9F7 !important;
+  border-bottom-color: #ECEAE4 !important;
+}
+
+.qq-map-filters {
+  background: #ECEAE4 !important;
+}
+
+.qq-map-filter-btn.is-active {
+  color: #18181B !important;
+}
+
+.qq-map-card.has-scenic-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #FFFFFF !important;
+  border: 1px solid #E6E5E1 !important;
+  border-radius: 14px;
+}
+
+.qq-map-card.has-scenic-card:not(.is-readonly):hover {
+  border-color: #A1A1AA !important;
+  background: #FAF9F7 !important;
+}
+
+.qq-map-card.has-scenic-card.is-selected {
+  border: 1.5px solid #18181B !important;
+  background: #FAF9F7 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+}
+
+.llk-card-scenic-preview {
+  width: 108px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1px solid #DDD9CE;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.llk-card-mask-overlay {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.llk-card-mask-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2px;
+  flex: 1;
+}
+
+.llk-card-mask-dot {
+  border-radius: 2px;
+}
+
+.llk-card-mask-dot.is-on {
+  border: 1px solid rgba(24, 24, 27, 0.12);
+}
+
+.llk-card-mask-dot.is-off {
+  background: transparent;
+}
+
+@media (max-width: 1100px) {
+  .mobile-section-tabs {
+    background: #FFFFFF !important;
+    border-color: #E6E5E1 !important;
   }
 
-  .llk-board-stage.has-scenic-art .llk-tile-face {
-    border-radius: 9px;
-    border-width: 1.8px;
+  .mobile-seg-btn {
+    color: #71717A !important;
   }
 
-  .llk-corner-clasp {
-    width: 19px;
-    height: 19px;
+  .mobile-seg-btn.is-active {
+    background: #18181B !important;
+    color: #FFFFFF !important;
   }
 }

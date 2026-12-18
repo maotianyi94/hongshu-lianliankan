@@ -74,7 +74,6 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
     const gRect = gridEl.getBoundingClientRect();
     if (sRect.width <= 0 || gRect.width <= 0) return;
 
-    // 绝对定位的连线 SVG 以边框内侧为原点，与网格使用同一坐标系。
     const borderX = stageEl.clientLeft;
     const borderY = stageEl.clientTop;
     setMetrics({
@@ -169,8 +168,9 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
       }`}
       style={
         {
-          '--llk-frame-primary': mapTheme.borderPrimary,
-          '--llk-frame-glow': mapTheme.glowColor,
+          '--llk-mat-bg': mapTheme.matBg,
+          '--llk-mat-border': mapTheme.matBorder,
+          '--llk-slot-well': mapTheme.slotWell,
         } as React.CSSProperties
       }
     >
@@ -247,12 +247,10 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
                   className="llk-tile-face"
                   style={{
                     background: theme.bg,
-                    borderColor: isSelected ? '#38BDF8' : theme.border,
+                    borderColor: isSelected ? '#18181B' : theme.border,
                     boxShadow: isSelected
-                      ? '0 0 0 3px rgba(56, 189, 248, 0.58), 0 0 16px rgba(250, 204, 21, 0.55), 0 4px 0 #1D4ED8'
-                      : isPortrait
-                      ? `0 2px 0 ${theme.shadow}, 0 4px 8px rgba(2, 6, 23, 0.44)`
-                      : `0 3.5px 0 ${theme.shadow}, 0 7px 13px rgba(2, 6, 23, 0.48)`,
+                      ? '0 0 0 2.5px rgba(24, 24, 27, 0.22), 0 3px 0 #18181B'
+                      : `${isPortrait ? 'inset 0 -1px' : '0 2.5px'} 0 ${theme.shadow}, inset 0 1.5px 0 rgba(255,255,255,0.88)`,
                   }}
                 >
                   <TileIcon type={tileType} />
@@ -278,8 +276,8 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
               })
               .join(' ')}
             fill="none"
-            stroke="rgba(56, 189, 248, 0.55)"
-            strokeWidth={isPortrait ? '11' : '15'}
+            stroke="rgba(255, 36, 66, 0.18)"
+            strokeWidth={isPortrait ? '8' : '10'}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -291,45 +289,24 @@ const GameBoardInner: React.FC<GameBoardProps> = ({
               })
               .join(' ')}
             fill="none"
-            stroke="#FACC15"
-            strokeWidth={isPortrait ? '5.5' : '7.5'}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <polyline
-            points={displayPath
-              .map(([r, c]) => {
-                const [px, py] = getPixelPoint(r, c);
-                return `${px.toFixed(1)},${py.toFixed(1)}`;
-              })
-              .join(' ')}
-            fill="none"
-            stroke="#FEF9C3"
-            strokeWidth={isPortrait ? '2.2' : '3'}
+            stroke="#FF2442"
+            strokeWidth={isPortrait ? '3' : '4'}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           {displayPath.map(([r, c], idx) => {
             const [px, py] = getPixelPoint(r, c);
             const isEnd = idx === 0 || idx === displayPath.length - 1;
-            const rad = isEnd ? (isPortrait ? 7.5 : 9.5) : isPortrait ? 4.5 : 6;
             return (
-              <g key={idx}>
-                <circle
-                  cx={px}
-                  cy={py}
-                  r={rad * 1.45}
-                  fill="rgba(250, 204, 21, 0.34)"
-                />
-                <circle
-                  cx={px}
-                  cy={py}
-                  r={rad}
-                  fill="#FEF9C3"
-                  stroke="#EA580C"
-                  strokeWidth="2"
-                />
-              </g>
+              <circle
+                key={idx}
+                cx={px}
+                cy={py}
+                r={isEnd ? (isPortrait ? 4.5 : 5.5) : isPortrait ? 3 : 3.5}
+                fill="#FFFFFF"
+                stroke="#FF2442"
+                strokeWidth="2"
+              />
             );
           })}
         </svg>
